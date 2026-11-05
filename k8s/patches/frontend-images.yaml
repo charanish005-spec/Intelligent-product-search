@@ -1,0 +1,18 @@
+# Pictures for the products we added, served by the frontend at /static/img/products-extra/.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  template:
+    spec:
+      containers:
+      - name: server
+        volumeMounts:
+        - name: product-images
+          mountPath: /src/static/img/products-extra
+          readOnly: true
+      volumes:
+      - name: product-images
+        configMap:
+          name: product-images

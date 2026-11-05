@@ -1,0 +1,7 @@
+# The load generator would send fake shopping traffic around the clock and cost
+# money; we generate search traffic on demand with scripts/traffic.py instead.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgenerator
+$patch: delete

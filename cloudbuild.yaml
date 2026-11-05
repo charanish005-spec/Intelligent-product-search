@@ -1,0 +1,9 @@
+# Used by scripts/deploy.sh:  gcloud builds submit --config cloudbuild.yaml --substitutions=_AR=...,_TAG=...
+steps:
+- name: gcr.io/cloud-builders/docker
+  args: ["build", "-f", "services/search_agent/Dockerfile", "-t", "${_AR}/search-agent:${_TAG}", "."]
+- name: gcr.io/cloud-builders/docker
+  args: ["build", "-f", "services/search_api/Dockerfile", "-t", "${_AR}/search-api:${_TAG}", "."]
+images:
+- ${_AR}/search-agent:${_TAG}
+- ${_AR}/search-api:${_TAG}

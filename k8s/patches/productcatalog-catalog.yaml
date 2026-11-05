@@ -1,0 +1,19 @@
+# Serve our expanded catalog: mount products.json over the one baked into the image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: productcatalogservice
+spec:
+  template:
+    spec:
+      containers:
+      - name: server
+        volumeMounts:
+        - name: catalog
+          mountPath: /src/products.json
+          subPath: products.json
+          readOnly: true
+      volumes:
+      - name: catalog
+        configMap:
+          name: catalog-products

@@ -1,0 +1,410 @@
+{
+  "queries": [
+    {
+      "id": "q01",
+      "query": "something to wear to a beach wedding",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "5WC5DZ87JT",
+        "UVDMP3VV23",
+        "8BCJJGMW6K",
+        "UJD3GDNSA2",
+        "WKLMTYJPX5"
+      ],
+      "relevant_names": [
+        "Red Wrap Midi Dress",
+        "Floral Sundress",
+        "White Linen Maxi Dress",
+        "Strappy Flat Sandals",
+        "Block Heel Sandals"
+      ]
+    },
+    {
+      "id": "q02",
+      "query": "lether crossbody bag",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "VJWENHW9VC",
+        "JC72NMWHU3"
+      ],
+      "relevant_names": [
+        "Leather Crossbody Bag",
+        "Black Mini Crossbody"
+      ]
+    },
+    {
+      "id": "q03",
+      "query": "cozy sweater, not too expensive",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "9WE4CJDAVY",
+        "WABVJDFJTW",
+        "S5ASBYFQ5H"
+      ],
+      "relevant_names": [
+        "Chunky Cable Knit Sweater",
+        "Knit Pullover",
+        "Chunky Knit Cardigan"
+      ]
+    },
+    {
+      "id": "q04",
+      "query": "red dres for beach weding under $80",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "5WC5DZ87JT"
+      ],
+      "relevant_names": [
+        "Red Wrap Midi Dress"
+      ]
+    },
+    {
+      "id": "q05",
+      "query": "black dress for a cocktail party",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "LV667QE24C"
+      ],
+      "relevant_names": [
+        "Black Satin Slip Dress"
+      ]
+    },
+    {
+      "id": "q06",
+      "query": "warm coat for winter",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "X6BJC49RG6"
+      ],
+      "relevant_names": [
+        "Wool Winter Coat"
+      ]
+    },
+    {
+      "id": "q07",
+      "query": "snow boots",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "HCDYNKDHLV"
+      ],
+      "relevant_names": [
+        "Waterproof Winter Boots"
+      ]
+    },
+    {
+      "id": "q08",
+      "query": "sandals",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "UJD3GDNSA2",
+        "WKLMTYJPX5"
+      ],
+      "relevant_names": [
+        "Strappy Flat Sandals",
+        "Block Heel Sandals"
+      ]
+    },
+    {
+      "id": "q09",
+      "query": "something for a new years eve party",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "RZT4RNZ99N",
+        "KUTGFRJRR8",
+        "WKLMTYJPX5",
+        "LV667QE24C"
+      ],
+      "relevant_names": [
+        "Emerald Sequin Party Dress",
+        "Beaded Evening Clutch",
+        "Block Heel Sandals",
+        "Black Satin Slip Dress"
+      ]
+    },
+    {
+      "id": "q10",
+      "query": "office outfit",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "TGNFURHEQE",
+        "LWS5NX75ZD",
+        "DQWKAW8H79",
+        "6ZVHXYEMCY"
+      ],
+      "relevant_names": [
+        "Tailored Wool Blazer",
+        "Silk Button-Up Blouse",
+        "Merino Crewneck Sweater",
+        "Navy Sweater Dress"
+      ]
+    },
+    {
+      "id": "q11",
+      "query": "laptop bag",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "GSWWEXCFMJ",
+        "KQYBYKB75Y"
+      ],
+      "relevant_names": [
+        "Canvas Tote Bag",
+        "Leather Backpack"
+      ]
+    },
+    {
+      "id": "q12",
+      "query": "beach day essentials",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "2EPGXKC3BD",
+        "KRWR8QK8B9",
+        "WE56LJHJ35",
+        "YT95FVW3PK",
+        "UVDMP3VV23",
+        "OLJCESPC7Z"
+      ],
+      "relevant_names": [
+        "Wide-Brim Sun Hat",
+        "Woven Straw Beach Bag",
+        "One-Piece Swimsuit",
+        "Coral Bikini Set",
+        "Floral Sundress",
+        "Sunglasses"
+      ]
+    },
+    {
+      "id": "q13",
+      "query": "gold jewlery",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "YFKUQTZMAM",
+        "K89ETWGA38",
+        "1YMWWN1N4O"
+      ],
+      "relevant_names": [
+        "Gold Hoop Earrings",
+        "Pearl Pendant Necklace",
+        "Watch"
+      ]
+    },
+    {
+      "id": "q14",
+      "query": "sunglases",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "OLJCESPC7Z"
+      ],
+      "relevant_names": [
+        "Sunglasses"
+      ]
+    },
+    {
+      "id": "q15",
+      "query": "rain jaket",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "F5STD9ASZC"
+      ],
+      "relevant_names": [
+        "Waterproof Rain Jacket"
+      ]
+    },
+    {
+      "id": "q16",
+      "query": "white sneekers",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "D3RPFKSAXD"
+      ],
+      "relevant_names": [
+        "White Leather Sneakers"
+      ]
+    },
+    {
+      "id": "q17",
+      "query": "cashmere turtlneck",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "XFPJC975QF"
+      ],
+      "relevant_names": [
+        "Cashmere Turtleneck"
+      ]
+    },
+    {
+      "id": "q18",
+      "query": "jeans under $60",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "WX9H7GKEKH"
+      ],
+      "relevant_names": [
+        "High-Rise Straight Jeans"
+      ]
+    },
+    {
+      "id": "q19",
+      "query": "linen pants for summer",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "NBGD5RPFLG"
+      ],
+      "relevant_names": [
+        "Wide-Leg Linen Trousers"
+      ]
+    },
+    {
+      "id": "q20",
+      "query": "gift for a wedding guest",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "K89ETWGA38",
+        "KUTGFRJRR8",
+        "WKLMTYJPX5",
+        "YTAQ6CJA72"
+      ],
+      "relevant_names": [
+        "Pearl Pendant Necklace",
+        "Beaded Evening Clutch",
+        "Block Heel Sandals",
+        "Silk Square Scarf"
+      ]
+    },
+    {
+      "id": "q21",
+      "query": "chelsae boots",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "L7E9CGUZBJ"
+      ],
+      "relevant_names": [
+        "Chelsea Boots"
+      ]
+    },
+    {
+      "id": "q22",
+      "query": "pink skirt",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "X9A84NDU54"
+      ],
+      "relevant_names": [
+        "Pleated Midi Skirt"
+      ]
+    },
+    {
+      "id": "q23",
+      "query": "swimsute",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "WE56LJHJ35",
+        "YT95FVW3PK"
+      ],
+      "relevant_names": [
+        "One-Piece Swimsuit",
+        "Coral Bikini Set"
+      ]
+    },
+    {
+      "id": "q24",
+      "query": "something comfy to sleep in",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "7KKB8H3CK8"
+      ],
+      "relevant_names": [
+        "Cotton Pajama Set"
+      ]
+    },
+    {
+      "id": "q25",
+      "query": "a hat for cold wether",
+      "has_typo": true,
+      "expect_empty": false,
+      "relevant_ids": [
+        "EYAQ6RY9JH"
+      ],
+      "relevant_names": [
+        "Wool Beanie"
+      ]
+    },
+    {
+      "id": "q26",
+      "query": "brown belt",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "7NV4HMD9DG"
+      ],
+      "relevant_names": [
+        "Leather Belt"
+      ]
+    },
+    {
+      "id": "q27",
+      "query": "tote bag",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "GSWWEXCFMJ",
+        "KRWR8QK8B9"
+      ],
+      "relevant_names": [
+        "Canvas Tote Bag",
+        "Woven Straw Beach Bag"
+      ]
+    },
+    {
+      "id": "q28",
+      "query": "mug",
+      "has_typo": false,
+      "expect_empty": false,
+      "relevant_ids": [
+        "6E92ZMYYFZ"
+      ],
+      "relevant_names": [
+        "Mug"
+      ]
+    },
+    {
+      "id": "q29",
+      "query": "asdfghjkl",
+      "has_typo": false,
+      "expect_empty": true,
+      "relevant_ids": [],
+      "relevant_names": []
+    },
+    {
+      "id": "q30",
+      "query": "the thing from before",
+      "has_typo": false,
+      "expect_empty": true,
+      "relevant_ids": [],
+      "relevant_names": []
+    }
+  ]
+}

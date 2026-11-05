@@ -1,0 +1,768 @@
+{
+  "products": [
+    {
+      "id": "OLJCESPC7Z",
+      "name": "Sunglasses",
+      "description": "Add a modern touch to your outfits with these sleek aviator sunglasses.",
+      "picture": "/static/img/products/sunglasses.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 19,
+        "nanos": 990000000
+      },
+      "categories": [
+        "accessories"
+      ]
+    },
+    {
+      "id": "66VCHSJNUP",
+      "name": "Tank Top",
+      "description": "Perfectly cropped cotton tank, with a scooped neckline.",
+      "picture": "/static/img/products/tank-top.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 18,
+        "nanos": 990000000
+      },
+      "categories": [
+        "clothing",
+        "tops"
+      ]
+    },
+    {
+      "id": "1YMWWN1N4O",
+      "name": "Watch",
+      "description": "This gold-tone stainless steel watch will work with most of your outfits.",
+      "picture": "/static/img/products/watch.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 109,
+        "nanos": 990000000
+      },
+      "categories": [
+        "accessories"
+      ]
+    },
+    {
+      "id": "L9ECAV7KIM",
+      "name": "Loafers",
+      "description": "A neat addition to your summer wardrobe.",
+      "picture": "/static/img/products/loafers.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 89,
+        "nanos": 990000000
+      },
+      "categories": [
+        "footwear"
+      ]
+    },
+    {
+      "id": "2ZYFJ3GM2N",
+      "name": "Hairdryer",
+      "description": "This lightweight hairdryer has 3 heat and speed settings. It's perfect for travel.",
+      "picture": "/static/img/products/hairdryer.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 24,
+        "nanos": 990000000
+      },
+      "categories": [
+        "hair",
+        "beauty"
+      ]
+    },
+    {
+      "id": "0PUK6V6EV0",
+      "name": "Candle Holder",
+      "description": "This small but intricate candle holder is an excellent gift.",
+      "picture": "/static/img/products/candle-holder.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 18,
+        "nanos": 990000000
+      },
+      "categories": [
+        "decor",
+        "home"
+      ]
+    },
+    {
+      "id": "LS4PSXUNUM",
+      "name": "Salt & Pepper Shakers",
+      "description": "Add some flavor to your kitchen.",
+      "picture": "/static/img/products/salt-and-pepper-shakers.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 18,
+        "nanos": 490000000
+      },
+      "categories": [
+        "kitchen"
+      ]
+    },
+    {
+      "id": "9SIQT8TOJO",
+      "name": "Bamboo Glass Jar",
+      "description": "This bamboo glass jar can hold 57 oz (1.7 l) and is perfect for any kitchen.",
+      "picture": "/static/img/products/bamboo-glass-jar.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 5,
+        "nanos": 490000000
+      },
+      "categories": [
+        "kitchen"
+      ]
+    },
+    {
+      "id": "6E92ZMYYFZ",
+      "name": "Mug",
+      "description": "A simple mug with a mustard interior.",
+      "picture": "/static/img/products/mug.jpg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 8,
+        "nanos": 990000000
+      },
+      "categories": [
+        "kitchen"
+      ]
+    },
+    {
+      "id": "5WC5DZ87JT",
+      "name": "Red Wrap Midi Dress",
+      "description": "Lightweight red chiffon wrap dress with flutter sleeves, made for summer weddings and garden parties.",
+      "picture": "/static/img/products-extra/red-wrap-midi-dress.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 74,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "dresses"
+      ]
+    },
+    {
+      "id": "UVDMP3VV23",
+      "name": "Floral Sundress",
+      "description": "Breezy cotton sundress with a yellow floral print and adjustable straps, perfect for the beach.",
+      "picture": "/static/img/products-extra/floral-sundress.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 48,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "dresses"
+      ]
+    },
+    {
+      "id": "LV667QE24C",
+      "name": "Black Satin Slip Dress",
+      "description": "Bias-cut black satin slip dress for evening events, cocktail parties and date nights.",
+      "picture": "/static/img/products-extra/black-satin-slip-dress.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 92,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "dresses"
+      ]
+    },
+    {
+      "id": "8BCJJGMW6K",
+      "name": "White Linen Maxi Dress",
+      "description": "Airy white linen maxi dress with side pockets, ideal for hot days and beach vacations.",
+      "picture": "/static/img/products-extra/white-linen-maxi-dress.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 85,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "dresses"
+      ]
+    },
+    {
+      "id": "6ZVHXYEMCY",
+      "name": "Navy Sweater Dress",
+      "description": "Warm navy ribbed knit sweater dress for cold days at the office.",
+      "picture": "/static/img/products-extra/navy-sweater-dress.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 68,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "dresses",
+        "knitwear"
+      ]
+    },
+    {
+      "id": "RZT4RNZ99N",
+      "name": "Emerald Sequin Party Dress",
+      "description": "Green sequin mini dress for New Year's Eve and holiday parties.",
+      "picture": "/static/img/products-extra/emerald-sequin-party-dress.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 129,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "dresses"
+      ]
+    },
+    {
+      "id": "9WE4CJDAVY",
+      "name": "Chunky Cable Knit Sweater",
+      "description": "Cozy oversized cream cable-knit sweater in a soft wool blend.",
+      "picture": "/static/img/products-extra/chunky-cable-knit-sweater.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 58,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "knitwear",
+        "tops"
+      ]
+    },
+    {
+      "id": "DQWKAW8H79",
+      "name": "Merino Crewneck Sweater",
+      "description": "Fine grey merino wool crewneck sweater, light, warm and easy to layer.",
+      "picture": "/static/img/products-extra/merino-crewneck-sweater.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 89,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "knitwear",
+        "tops"
+      ]
+    },
+    {
+      "id": "XFPJC975QF",
+      "name": "Cashmere Turtleneck",
+      "description": "Luxurious camel cashmere turtleneck sweater for winter.",
+      "picture": "/static/img/products-extra/cashmere-turtleneck.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 165,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "knitwear",
+        "tops"
+      ]
+    },
+    {
+      "id": "WABVJDFJTW",
+      "name": "Knit Pullover",
+      "description": "Affordable soft burgundy knit pullover sweater, cozy and machine washable.",
+      "picture": "/static/img/products-extra/knit-pullover.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 29,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "knitwear",
+        "tops"
+      ]
+    },
+    {
+      "id": "UYCHZR8D6S",
+      "name": "Striped Breton Top",
+      "description": "Classic navy and white striped cotton long-sleeve top.",
+      "picture": "/static/img/products-extra/striped-breton-top.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 34,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "tops"
+      ]
+    },
+    {
+      "id": "LWS5NX75ZD",
+      "name": "Silk Button-Up Blouse",
+      "description": "Ivory silk blouse that works for the office or a dinner out.",
+      "picture": "/static/img/products-extra/silk-button-up-blouse.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 78,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "tops"
+      ]
+    },
+    {
+      "id": "S5ASBYFQ5H",
+      "name": "Chunky Knit Cardigan",
+      "description": "Oversized oatmeal knit cardigan with wooden buttons for chilly evenings.",
+      "picture": "/static/img/products-extra/chunky-knit-cardigan.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 64,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "knitwear"
+      ]
+    },
+    {
+      "id": "WX9H7GKEKH",
+      "name": "High-Rise Straight Jeans",
+      "description": "Mid-wash denim jeans with a high rise and a straight leg.",
+      "picture": "/static/img/products-extra/high-rise-straight-jeans.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 59,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "bottoms"
+      ]
+    },
+    {
+      "id": "X9A84NDU54",
+      "name": "Pleated Midi Skirt",
+      "description": "Flowy blush pink pleated midi skirt.",
+      "picture": "/static/img/products-extra/pleated-midi-skirt.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 45,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "bottoms"
+      ]
+    },
+    {
+      "id": "NBGD5RPFLG",
+      "name": "Wide-Leg Linen Trousers",
+      "description": "Breathable beige linen trousers for summer.",
+      "picture": "/static/img/products-extra/wide-leg-linen-trousers.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 52,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "bottoms"
+      ]
+    },
+    {
+      "id": "TGNFURHEQE",
+      "name": "Tailored Wool Blazer",
+      "description": "Structured black wool blazer for interviews and the office.",
+      "picture": "/static/img/products-extra/tailored-wool-blazer.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 140,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "outerwear"
+      ]
+    },
+    {
+      "id": "F5STD9ASZC",
+      "name": "Waterproof Rain Jacket",
+      "description": "Lightweight yellow hooded rain jacket that packs into its own pocket.",
+      "picture": "/static/img/products-extra/waterproof-rain-jacket.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 79,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "outerwear"
+      ]
+    },
+    {
+      "id": "X6BJC49RG6",
+      "name": "Wool Winter Coat",
+      "description": "Long charcoal wool coat with a belted waist, warm enough for snowy winters.",
+      "picture": "/static/img/products-extra/wool-winter-coat.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 210,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "outerwear"
+      ]
+    },
+    {
+      "id": "AL9NQB4PV4",
+      "name": "Denim Jacket",
+      "description": "Classic light-wash denim jacket.",
+      "picture": "/static/img/products-extra/denim-jacket.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 62,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "outerwear"
+      ]
+    },
+    {
+      "id": "2YJZXC7W2P",
+      "name": "Puffer Vest",
+      "description": "Quilted black puffer vest for cool mornings.",
+      "picture": "/static/img/products-extra/puffer-vest.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 55,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "outerwear"
+      ]
+    },
+    {
+      "id": "UJD3GDNSA2",
+      "name": "Strappy Flat Sandals",
+      "description": "Tan leather flat sandals with ankle straps for beach days and summer weddings.",
+      "picture": "/static/img/products-extra/strappy-flat-sandals.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 39,
+        "nanos": 0
+      },
+      "categories": [
+        "footwear",
+        "sandals"
+      ]
+    },
+    {
+      "id": "WKLMTYJPX5",
+      "name": "Block Heel Sandals",
+      "description": "Gold metallic block heel sandals for weddings and parties.",
+      "picture": "/static/img/products-extra/block-heel-sandals.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 69,
+        "nanos": 0
+      },
+      "categories": [
+        "footwear",
+        "sandals"
+      ]
+    },
+    {
+      "id": "D3RPFKSAXD",
+      "name": "White Leather Sneakers",
+      "description": "Minimal white leather sneakers for everyday wear.",
+      "picture": "/static/img/products-extra/white-leather-sneakers.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 75,
+        "nanos": 0
+      },
+      "categories": [
+        "footwear",
+        "sneakers"
+      ]
+    },
+    {
+      "id": "L7E9CGUZBJ",
+      "name": "Chelsea Boots",
+      "description": "Black leather Chelsea ankle boots with elastic side panels.",
+      "picture": "/static/img/products-extra/chelsea-boots.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 120,
+        "nanos": 0
+      },
+      "categories": [
+        "footwear",
+        "boots"
+      ]
+    },
+    {
+      "id": "HCDYNKDHLV",
+      "name": "Waterproof Winter Boots",
+      "description": "Insulated waterproof snow boots with a grippy sole.",
+      "picture": "/static/img/products-extra/waterproof-winter-boots.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 135,
+        "nanos": 0
+      },
+      "categories": [
+        "footwear",
+        "boots"
+      ]
+    },
+    {
+      "id": "4JNL2GKAJ9",
+      "name": "Suede Ballet Flats",
+      "description": "Soft red suede ballet flats.",
+      "picture": "/static/img/products-extra/suede-ballet-flats.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 49,
+        "nanos": 0
+      },
+      "categories": [
+        "footwear",
+        "flats"
+      ]
+    },
+    {
+      "id": "VJWENHW9VC",
+      "name": "Leather Crossbody Bag",
+      "description": "Tan genuine leather crossbody bag with an adjustable strap.",
+      "picture": "/static/img/products-extra/leather-crossbody-bag.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 88,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "bags"
+      ]
+    },
+    {
+      "id": "JC72NMWHU3",
+      "name": "Black Mini Crossbody",
+      "description": "Compact black vegan leather crossbody bag for your phone and keys.",
+      "picture": "/static/img/products-extra/black-mini-crossbody.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 42,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "bags"
+      ]
+    },
+    {
+      "id": "GSWWEXCFMJ",
+      "name": "Canvas Tote Bag",
+      "description": "Sturdy natural canvas tote with an inside pocket that fits a laptop.",
+      "picture": "/static/img/products-extra/canvas-tote-bag.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 25,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "bags"
+      ]
+    },
+    {
+      "id": "KUTGFRJRR8",
+      "name": "Beaded Evening Clutch",
+      "description": "Silver beaded clutch with a chain strap for weddings and formal events.",
+      "picture": "/static/img/products-extra/beaded-evening-clutch.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 58,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "bags"
+      ]
+    },
+    {
+      "id": "KRWR8QK8B9",
+      "name": "Woven Straw Beach Bag",
+      "description": "Large woven straw tote bag for the beach.",
+      "picture": "/static/img/products-extra/woven-straw-beach-bag.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 36,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "bags"
+      ]
+    },
+    {
+      "id": "KQYBYKB75Y",
+      "name": "Leather Backpack",
+      "description": "Cognac leather backpack with a padded laptop sleeve.",
+      "picture": "/static/img/products-extra/leather-backpack.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 145,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "bags"
+      ]
+    },
+    {
+      "id": "YTAQ6CJA72",
+      "name": "Silk Square Scarf",
+      "description": "Printed silk scarf in blue and gold.",
+      "picture": "/static/img/products-extra/silk-square-scarf.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 32,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "scarves"
+      ]
+    },
+    {
+      "id": "2EPGXKC3BD",
+      "name": "Wide-Brim Sun Hat",
+      "description": "Packable straw sun hat with a wide brim for beach days.",
+      "picture": "/static/img/products-extra/wide-brim-sun-hat.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 28,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "hats"
+      ]
+    },
+    {
+      "id": "EYAQ6RY9JH",
+      "name": "Wool Beanie",
+      "description": "Ribbed merino wool beanie in forest green for cold weather.",
+      "picture": "/static/img/products-extra/wool-beanie.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 22,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "hats"
+      ]
+    },
+    {
+      "id": "YFKUQTZMAM",
+      "name": "Gold Hoop Earrings",
+      "description": "Lightweight 14k gold-plated hoop earrings.",
+      "picture": "/static/img/products-extra/gold-hoop-earrings.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 35,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "K89ETWGA38",
+      "name": "Pearl Pendant Necklace",
+      "description": "Freshwater pearl on a delicate gold chain, a classic wedding guest accessory.",
+      "picture": "/static/img/products-extra/pearl-pendant-necklace.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 54,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "7NV4HMD9DG",
+      "name": "Leather Belt",
+      "description": "Brown full-grain leather belt with a brass buckle.",
+      "picture": "/static/img/products-extra/leather-belt.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 38,
+        "nanos": 0
+      },
+      "categories": [
+        "accessories",
+        "belts"
+      ]
+    },
+    {
+      "id": "WE56LJHJ35",
+      "name": "One-Piece Swimsuit",
+      "description": "Black one-piece swimsuit with a low back.",
+      "picture": "/static/img/products-extra/one-piece-swimsuit.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 58,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "swimwear"
+      ]
+    },
+    {
+      "id": "YT95FVW3PK",
+      "name": "Coral Bikini Set",
+      "description": "Coral print bikini set for the pool or the beach.",
+      "picture": "/static/img/products-extra/coral-bikini-set.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 44,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "swimwear"
+      ]
+    },
+    {
+      "id": "7KKB8H3CK8",
+      "name": "Cotton Pajama Set",
+      "description": "Soft light blue cotton pajama set.",
+      "picture": "/static/img/products-extra/cotton-pajama-set.svg",
+      "priceUsd": {
+        "currencyCode": "USD",
+        "units": 46,
+        "nanos": 0
+      },
+      "categories": [
+        "clothing",
+        "sleepwear"
+      ]
+    }
+  ]
+}

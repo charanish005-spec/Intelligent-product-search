@@ -1,0 +1,21 @@
+# Canary criteria from the D3.1 progress report. scripts/canary_check.py reads this.
+# Each metric: pass threshold (promote only when all pass) and the action if breached.
+stages: [10, 25, 50, 100]
+min_v2_searches: 200        # each stage needs at least this much v2 traffic before deciding
+
+metrics:
+  error_rate:
+    promote_if: "v2 <= 0.01 and v2 <= v1 + 0.005"
+    rollback_if: "v2 > 0.02"
+  p95_latency_s:
+    promote_if: "v2 <= 2.5"
+    hold_if: "v2 > 4.0"
+  relevance_hit_at_5:
+    promote_if: "v2 >= 0.80 and v2 >= v1 + 0.15"
+    rollback_if: "v2 < v1"
+  invalid_result_rate:
+    promote_if: "v2 == 0"
+    rollback_if: "v2 > 0"
+  cost_per_1000_usd:
+    promote_if: "v2 <= 5.0"
+    hold_if: "v2 > 8.0"

@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# One-time Google Cloud setup for the project. Safe to re-run: steps that
+# already exist are skipped.
+#
+#   export PROJECT_ID=your-project-id
+#   export BILLING_ACCOUNT=XXXXXX-XXXXXX-XXXXXX      # gcloud billing accounts list
+#   export GITHUB_REPO=your-github-user/intelligent-product-search
+#   export TEAM_EMAILS="you@example.com,teammate@example.com"   # optional, gets budget alerts
+#   ./scripts/setup_gcp.sh
+set -euo pipefail
+
+: "${PROJECT_ID:?set PROJECT_ID}"
+: "${BILLING_ACCOUNT:?set BILLING_ACCOUNT (see: gcloud billing accounts list)}"
+: "${GITHUB_REPO:?set GITHUB_REPO as owner/name}"
+REGION="${REGION:-us-central1}"
+CLUSTER="${CLUSTER:-boutique}"
+REPO="${REPO:-boutique}"
+BUDGET_USD="${BUDGET_USD:-100}"
+
+step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
+exists() { "$@" >/dev/null 2>&1; }
+
+gcloud config set project "$PROJECT_ID" >/dev/null
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+
+step "1/7 Enable APIs"
+gcloud services enable container.googleapis.com artifactregistry.googleapis.com aiplatform.googleapis.com \
+  monitoring.googleapis.com logging.googleapis.com billingbudgets.googleapis.com cloudbuild.googleapis.com \
+  iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com redis.googleapis.com
+
+step "2/7 GKE Autopilot cluster '$CLUSTER' in $REGION (takes ~10 min the first time)"
+if ! exists gcloud container clusters describe "$CLUSTER" --region "$REGION"; then
+  gcloud container clusters create-auto "$CLUSTER" --region "$REGION"
+fi
+gcloud container clusters get-credentials "$CLUSTER" --region "$REGION"
+
+step "3/7 Artifact Registry repository '$REPO'"
+if ! exists gcloud artifacts repositories describe "$REPO" --location "$REGION"; then
+  gcloud artifacts repositories create "$REPO" --repository-format=docker --location="$REGION" \
+    --description="Intelligent Product Search images"
+fi
+
+step "4/7 Let the search-agent pod call Vertex AI (Workload Identity, no keys)"
+gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
+  --role=roles/aiplatform.user \
+  --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${PROJECT_ID}.svc.id.goog/subject/ns/default/sa/search-agent" >/dev/null
+
+step "5/7 GitHub Actions deploy identity (Workload Identity Federation, no keys)"
+SA="github-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
+exists gcloud iam service-accounts describe "$SA" || \
+  gcloud iam service-accounts create github-deployer --display-name="GitHub Actions deployer"
+for role in roles/artifactregistry.writer roles/container.developer; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
+    --member="serviceAccount:${SA}" --role="$role" >/dev/null
+done
+exists gcloud iam workload-identity-pools describe github --location=global || \
+  gcloud iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
+exists gcloud iam workload-identity-pools providers describe github --location=global --workload-identity-pool=github || \
+  gcloud iam workload-identity-pools providers create-oidc github --location=global --workload-identity-pool=github \
+    --issuer-uri="https://token.actions.githubusercontent.com" \
+    --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
+    --attribute-condition="assertion.repository=='${GITHUB_REPO}'"
+gcloud iam service-accounts add-iam-policy-binding "$SA" --quiet --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}" >/dev/null
+
+step "6/7 Budget \$${BUDGET_USD} with alerts at 50%, 75%, 90%, 100% and 100% forecast"
+CHANNEL_ARGS=()
+if [ -n "${TEAM_EMAILS:-}" ]; then
+  channels=()
+  IFS=',' read -ra emails <<< "$TEAM_EMAILS"
+  for e in "${emails[@]}"; do
+    e="$(echo "$e" | xargs)"
+    id="$(gcloud beta monitoring channels list --filter="labels.email_address=\"$e\"" --format='value(name)' | head -1)"
+    [ -n "$id" ] || id="$(gcloud beta monitoring channels create --type=email --display-name="$e" \
+      --channel-labels=email_address="$e" --format='value(name)')"
+    channels+=("$id")
+  done
+  CHANNEL_ARGS=(--notifications-rule-monitoring-notification-channels="$(IFS=,; echo "${channels[*]}")")
+fi
+if ! gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='value(displayName)' | grep -qx "ips-${PROJECT_ID}"; then
+  gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" --display-name="ips-${PROJECT_ID}" \
+    --budget-amount="${BUDGET_USD}USD" --filter-projects="projects/${PROJECT_ID}" \
+    --threshold-rule=percent=0.5 --threshold-rule=percent=0.75 --threshold-rule=percent=0.9 \
+    --threshold-rule=percent=1.0 --threshold-rule=percent=1.0,basis=forecasted-spend \
+    "${CHANNEL_ARGS[@]}"
+fi
+
+step "7/7 Values for GitHub → Settings → Secrets and variables → Actions"
+cat <<EOF
+  GCP_PROJECT_ID   = ${PROJECT_ID}
+  GCP_REGION       = ${REGION}
+  WIF_PROVIDER     = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github
+  WIF_SERVICE_ACCOUNT = ${SA}
+EOF
+echo
+echo "Done. Next: ./scripts/deploy.sh"

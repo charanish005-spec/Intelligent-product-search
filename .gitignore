@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.local/
+.pytest_cache/
+ipsearch/genproto/*.py
+eval-report.json
+eval/last_*.json
+*.log

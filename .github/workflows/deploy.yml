@@ -1,0 +1,61 @@
+# CD: after CI passes on main, build both images, push them to Artifact Registry
+# and roll them out to GKE. Authenticates with Workload Identity Federation (no
+# keys). Never touches the canary share: that only changes via scripts/canary.sh.
+#
+# Repository secrets (printed by scripts/setup_gcp.sh):
+#   GCP_PROJECT_ID, GCP_REGION, WIF_PROVIDER, WIF_SERVICE_ACCOUNT
+name: deploy
+on:
+  workflow_run:
+    workflows: [ci]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      AR: ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/boutique
+      TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+    - uses: google-github-actions/auth@v2
+      with:
+        workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+        service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+    - uses: google-github-actions/setup-gcloud@v2
+    - uses: google-github-actions/get-gke-credentials@v2
+      with:
+        cluster_name: boutique
+        location: ${{ secrets.GCP_REGION }}
+    - name: Build and push images
+      run: |
+        gcloud auth configure-docker "${{ secrets.GCP_REGION }}-docker.pkg.dev" --quiet
+        docker build -f services/search_agent/Dockerfile -t "$AR/search-agent:$TAG" .
+        docker build -f services/search_api/Dockerfile -t "$AR/search-api:$TAG" .
+        docker push "$AR/search-agent:$TAG"
+        docker push "$AR/search-api:$TAG"
+    - name: Deploy to GKE
+      run: |
+        kubectl kustomize k8s \
+          | sed -e "s#image: search-agent\$#image: $AR/search-agent:$TAG#" \
+                -e "s#image: search-api\$#image: $AR/search-api:$TAG#" \
+          | kubectl apply -f -
+        kubectl rollout status deployment/search-agent --timeout=180s
+        kubectl rollout status deployment/search-api --timeout=180s
+    - name: Smoke test
+      run: |
+        kubectl port-forward svc/search-api 8080:8080 >/dev/null 2>&1 &
+        sleep 5
+        curl -sf "http://localhost:8080/search?q=sandals&version=v1" -H "X-Eval: 1" | head -c 300; echo
+        curl -sf "http://localhost:8080/search?q=lether%20crossbody%20bag&version=v2" -H "X-Eval: 1" | head -c 300; echo

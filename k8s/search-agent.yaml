@@ -1,0 +1,73 @@
+# v2: the AI search agent. Calls Gemini on Vertex AI using Workload Identity
+# (the `search-agent` Kubernetes service account is granted roles/aiplatform.user
+# by scripts/setup_gcp.sh), and uses productcatalogservice as its tools.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: search-agent
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-agent
+  labels:
+    app: search-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: search-agent
+  template:
+    metadata:
+      labels:
+        app: search-agent
+    spec:
+      serviceAccountName: search-agent
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+      - name: server
+        image: search-agent  # replaced with the Artifact Registry image at deploy time
+        ports:
+        - containerPort: 8080
+        env:
+        - name: CATALOG_ADDR
+          value: productcatalogservice:3550
+        - name: MODEL_PROVIDER
+          value: gemini
+        - name: GEMINI_MODEL
+          value: gemini-3.7-flash
+        - name: GOOGLE_CLOUD_LOCATION
+          value: global
+        - name: PRICE_INPUT_PER_M
+          value: "0.75"
+        - name: PRICE_OUTPUT_PER_M
+          value: "3.75"
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-agent
+spec:
+  selector:
+    app: search-agent
+  ports:
+  - port: 8080
+    targetPort: 8080

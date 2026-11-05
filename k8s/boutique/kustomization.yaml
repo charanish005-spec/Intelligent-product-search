@@ -1,0 +1,6 @@
+# Google's Online Boutique v0.10.7 release manifests, vendored unchanged
+# (Apache License 2.0, see LICENSE in this folder).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- kubernetes-manifests.yaml

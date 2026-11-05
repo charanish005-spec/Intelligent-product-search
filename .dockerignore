@@ -1,0 +1,13 @@
+.git
+.github
+**/__pycache__
+.venv
+venv
+.local
+.pytest_cache
+ipsearch/genproto/*.py
+k8s
+eval
+tests
+docs
+*.log
