@@ -16,7 +16,7 @@ PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null)}"
 REGION="${REGION:-us-central1}"
 CLUSTER="${CLUSTER:-boutique}"
 REPO="${REPO:-boutique}"
-BUDGET_USD="${BUDGET_USD:-100}"
+BUDGET_USD="${BUDGET_USD:-100}"   # in the billing account's own currency
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 exists() { "$@" >/dev/null 2>&1; }
@@ -79,7 +79,8 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" --quiet --role=roles/ia
   --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}" >/dev/null
 fi
 
-step "6/7 Budget \$${BUDGET_USD} with alerts at 50%, 75%, 90%, 100% and 100% forecast"
+CURRENCY="$(gcloud billing accounts describe "$BILLING_ACCOUNT" --format='value(currencyCode)')"
+step "6/7 Budget ${BUDGET_USD} ${CURRENCY} with alerts at 50%, 75%, 90%, 100% and 100% forecast"
 CHANNEL_ARGS=()
 if [ -n "${TEAM_EMAILS:-}" ]; then
   channels=()
@@ -95,7 +96,7 @@ if [ -n "${TEAM_EMAILS:-}" ]; then
 fi
 if ! gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='value(displayName)' | grep -qx "ips-${PROJECT_ID}"; then
   gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" --display-name="ips-${PROJECT_ID}" \
-    --budget-amount="${BUDGET_USD}USD" --filter-projects="projects/${PROJECT_ID}" \
+    --budget-amount="${BUDGET_USD}${CURRENCY}" --filter-projects="projects/${PROJECT_ID}" \
     --threshold-rule=percent=0.5 --threshold-rule=percent=0.75 --threshold-rule=percent=0.9 \
     --threshold-rule=percent=1.0 --threshold-rule=percent=1.0,basis=forecasted-spend \
     "${CHANNEL_ARGS[@]}"
