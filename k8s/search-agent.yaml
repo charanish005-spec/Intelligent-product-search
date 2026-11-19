@@ -42,8 +42,8 @@ spec:
           value: gemini-3.7-flash
         - name: GOOGLE_CLOUD_LOCATION
           value: global
-        - name: THINKING_LEVEL          # MINIMAL is fastest; LOW or MEDIUM if relevance suffers
-          value: MINIMAL
+        - name: THINKING_LEVEL          # gemini-3.7-flash rejects MINIMAL; LOW is the fastest it accepts
+          value: LOW
         - name: PRICE_INPUT_PER_M
           value: "0.75"
         - name: PRICE_OUTPUT_PER_M

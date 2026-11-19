@@ -92,7 +92,7 @@ class SearchAgent:
                 function_calling_config=types.FunctionCallingConfig(mode="ANY", allowed_function_names=allowed)
             ),
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            thinking_config=types.ThinkingConfig(thinking_level=os.environ.get("THINKING_LEVEL", "MINIMAL")),
+            thinking_config=types.ThinkingConfig(thinking_level=os.environ.get("THINKING_LEVEL", "LOW")),
         )
 
     def run(self, query: str, limit: int = 10) -> AgentResult:
