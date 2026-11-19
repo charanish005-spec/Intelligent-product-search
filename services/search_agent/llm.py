@@ -148,7 +148,7 @@ def make_model(catalog):
     if provider == "fake":
         return FakeModel(catalog)
     return GeminiModel(
-        model=os.environ.get("GEMINI_MODEL", "gemini-3.7-flash"),
+        model=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"),
         project=os.environ.get("GOOGLE_CLOUD_PROJECT"),
         location=os.environ.get("GOOGLE_CLOUD_LOCATION", "global"),
         api_key=os.environ.get("GEMINI_API_KEY"),

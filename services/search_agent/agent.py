@@ -28,8 +28,8 @@ MAX_MODEL_CALLS = int(os.environ.get("MAX_MODEL_CALLS", "3"))
 # How many rounds of catalog tool calls the model gets before it must submit.
 # 1 means: one search, then answer, so a normal search costs exactly 2 model calls.
 SEARCH_ROUNDS = int(os.environ.get("SEARCH_ROUNDS", "1"))
-PRICE_IN_PER_M = float(os.environ.get("PRICE_INPUT_PER_M", "0.75"))
-PRICE_OUT_PER_M = float(os.environ.get("PRICE_OUTPUT_PER_M", "3.75"))
+PRICE_IN_PER_M = float(os.environ.get("PRICE_INPUT_PER_M", "0.25"))
+PRICE_OUT_PER_M = float(os.environ.get("PRICE_OUTPUT_PER_M", "1.50"))
 
 
 @dataclass
@@ -92,7 +92,7 @@ class SearchAgent:
                 function_calling_config=types.FunctionCallingConfig(mode="ANY", allowed_function_names=allowed)
             ),
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            thinking_config=types.ThinkingConfig(thinking_level=os.environ.get("THINKING_LEVEL", "LOW")),
+            thinking_config=types.ThinkingConfig(thinking_level=os.environ.get("THINKING_LEVEL", "MINIMAL")),
         )
 
     def run(self, query: str, limit: int = 10) -> AgentResult:

@@ -48,8 +48,8 @@ def test_hallucinated_ids_are_dropped(catalog, by_name):
     res = SearchAgent(model, catalog).run("sandals")
     assert [p.id for p in res.products] == [sandals.id]
     assert res.dropped_ids == ["MADEUP1234"]
-    # 2 calls x (1000 in, 100 out) at $0.75 / $3.75 per million tokens
-    assert abs(res.usage.cost_usd - (2000 * 0.75 + 200 * 3.75) / 1e6) < 1e-9
+    # 2 calls x (1000 in, 100 out) at $0.25 / $1.50 per million tokens
+    assert abs(res.usage.cost_usd - (2000 * 0.25 + 200 * 1.50) / 1e6) < 1e-9
 
 
 def test_one_search_round_then_submit_is_forced(catalog):

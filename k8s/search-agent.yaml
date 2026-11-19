@@ -38,16 +38,16 @@ spec:
           value: productcatalogservice:3550
         - name: MODEL_PROVIDER
           value: gemini
-        - name: GEMINI_MODEL
-          value: gemini-3.7-flash
+        - name: GEMINI_MODEL            # ~1 s per call; gemini-3.7-flash was ~4 s on our project
+          value: gemini-3.1-flash-lite
         - name: GOOGLE_CLOUD_LOCATION
           value: global
-        - name: THINKING_LEVEL          # gemini-3.7-flash rejects MINIMAL; LOW is the fastest it accepts
-          value: LOW
+        - name: THINKING_LEVEL          # MINIMAL for Flash-Lite (gemini-3.7-flash only accepts LOW and up)
+          value: MINIMAL
         - name: PRICE_INPUT_PER_M
-          value: "0.75"
+          value: "0.25"
         - name: PRICE_OUTPUT_PER_M
-          value: "3.75"
+          value: "1.50"
         readinessProbe:
           httpGet:
             path: /healthz
