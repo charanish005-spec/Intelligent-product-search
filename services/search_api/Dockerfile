@@ -3,7 +3,7 @@ FROM python:3.12-slim AS build
 WORKDIR /app
 COPY services/search_api/requirements.txt .
 RUN pip install --no-cache-dir grpcio-tools==1.85.1 \
- && pip install --no-cache-dir --prefix=/install -r requirements.txt
+ && pip install --no-cache-dir --prefix=/install --ignore-installed -r requirements.txt
 COPY protos ./protos
 COPY ipsearch ./ipsearch
 RUN python -m grpc_tools.protoc -I protos \
