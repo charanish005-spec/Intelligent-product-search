@@ -49,6 +49,14 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
   --role=roles/aiplatform.user \
   --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${PROJECT_ID}.svc.id.goog/subject/ns/default/sa/search-agent" >/dev/null
 
+# Cloud Build and GKE nodes run as the Compute Engine default service account on
+# newer projects; make sure it can read the build source, push/pull images and log.
+COMPUTE_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+for role in roles/artifactregistry.writer roles/storage.objectViewer roles/logging.logWriter; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
+    --member="serviceAccount:${COMPUTE_SA}" --role="$role" >/dev/null
+done
+
 step "5/7 GitHub Actions deploy identity (Workload Identity Federation, no keys)"
 SA="github-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
 if [ -z "${GITHUB_REPO:-}" ]; then
