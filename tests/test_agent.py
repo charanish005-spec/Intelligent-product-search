@@ -52,6 +52,15 @@ def test_hallucinated_ids_are_dropped(catalog, by_name):
     assert abs(res.usage.cost_usd - (2000 * 0.75 + 200 * 3.75) / 1e6) < 1e-9
 
 
+def test_one_search_round_then_submit_is_forced(catalog):
+    model = ScriptedModel([("search_catalog", {"keywords": ["bag"]}),
+                           ("submit_results", {"product_ids": [], "understood_as": "bag"})])
+    SearchAgent(model, catalog).run("bag")
+    first, second = [c.tool_config.function_calling_config for c in model.seen_configs]
+    assert first.allowed_function_names is None
+    assert second.allowed_function_names == ["submit_results"]
+
+
 def test_last_step_forces_submit(catalog):
     model = ScriptedModel([("search_catalog", {"keywords": ["bag"]})] * 4)
     res = SearchAgent(model, catalog).run("bag")

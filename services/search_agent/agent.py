@@ -1,6 +1,7 @@
 """The v2 search agent loop: interpret → call catalog tools → select → check."""
 from __future__ import annotations
 
+import logging
 import os
 import time
 from dataclasses import dataclass, field
@@ -14,14 +15,19 @@ A shopper typed a search query. It may be vague, describe an occasion or a budge
 
 1. Work out what the shopper means: fix typos, and identify product types, colors, occasion and budget.
    For an occasion, think of the product types that suit it (e.g. "beach wedding" -> dress, sandals).
-2. Call search_catalog with correctly spelled keywords, colors and a max_price if a budget was given.
-   You may call it again with different keywords if the first results are poor.
-3. Call submit_results with the ids of the products that best fit, best first (at most {limit}).
+2. Call search_catalog ONCE with correctly spelled keywords (include every product type that could fit),
+   colors, and a max_price if a budget was given.
+3. Then call submit_results with the ids of the products that best fit, best first (at most {limit}).
    Only use ids that a tool returned. Respect the budget.
    If the query is too unclear to act on, or nothing fits, submit an empty list. Never guess unrelated products.
 """
 
-MAX_MODEL_CALLS = int(os.environ.get("MAX_MODEL_CALLS", "4"))
+log = logging.getLogger("search-agent")
+
+MAX_MODEL_CALLS = int(os.environ.get("MAX_MODEL_CALLS", "3"))
+# How many rounds of catalog tool calls the model gets before it must submit.
+# 1 means: one search, then answer, so a normal search costs exactly 2 model calls.
+SEARCH_ROUNDS = int(os.environ.get("SEARCH_ROUNDS", "1"))
 PRICE_IN_PER_M = float(os.environ.get("PRICE_INPUT_PER_M", "0.75"))
 PRICE_OUT_PER_M = float(os.environ.get("PRICE_OUTPUT_PER_M", "3.75"))
 
@@ -97,8 +103,12 @@ class SearchAgent:
         final_args = None
 
         for step in range(MAX_MODEL_CALLS):
-            resp = self.model.generate(contents, self._config(limit, final_step=step == MAX_MODEL_CALLS - 1))
+            must_submit = step >= SEARCH_ROUNDS or step == MAX_MODEL_CALLS - 1
+            t0 = time.monotonic()
+            resp = self.model.generate(contents, self._config(limit, final_step=must_submit))
             usage.add(resp.usage_metadata)
+            log.info("model call %d took %.2fs (must_submit=%s, calls=%s)", step + 1, time.monotonic() - t0,
+                     must_submit, [c.name for c in (resp.function_calls or [])])
             calls = resp.function_calls or []
             if not calls:
                 break
