@@ -7,7 +7,8 @@
 #   ./scripts/use_memorystore.sh          # create + switch
 #   ./scripts/use_memorystore.sh --undo   # switch back + delete
 set -euo pipefail
-: "${PROJECT_ID:?set PROJECT_ID}"
+PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null)}"
+: "${PROJECT_ID:?no project selected: run  gcloud config set project YOUR_PROJECT_ID}"
 REGION="${REGION:-us-central1}"
 NAME="${NAME:-carts}"
 gcloud config set project "$PROJECT_ID" >/dev/null

@@ -2,16 +2,17 @@
 # One-time Google Cloud setup for the project. Safe to re-run: steps that
 # already exist are skipped.
 #
-#   export PROJECT_ID=your-project-id
-#   export BILLING_ACCOUNT=XXXXXX-XXXXXX-XXXXXX      # gcloud billing accounts list
-#   export GITHUB_REPO=your-github-user/intelligent-product-search
-#   export TEAM_EMAILS="you@example.com,teammate@example.com"   # optional, gets budget alerts
+# In Cloud Shell, with your project selected, this is enough:
 #   ./scripts/setup_gcp.sh
+# Optional:
+#   export PROJECT_ID=...        # default: the project selected in gcloud / Cloud Shell
+#   export BILLING_ACCOUNT=...   # default: the project's billing account
+#   export GITHUB_REPO=owner/name               # also set up GitHub Actions deploys
+#   export TEAM_EMAILS="a@x.com,b@y.com"        # extra people who get budget alerts
 set -euo pipefail
 
-: "${PROJECT_ID:?set PROJECT_ID}"
-: "${BILLING_ACCOUNT:?set BILLING_ACCOUNT (see: gcloud billing accounts list)}"
-: "${GITHUB_REPO:?set GITHUB_REPO as owner/name}"
+PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null)}"
+: "${PROJECT_ID:?no project selected: run  gcloud config set project YOUR_PROJECT_ID}"
 REGION="${REGION:-us-central1}"
 CLUSTER="${CLUSTER:-boutique}"
 REPO="${REPO:-boutique}"
@@ -22,6 +23,9 @@ exists() { "$@" >/dev/null 2>&1; }
 
 gcloud config set project "$PROJECT_ID" >/dev/null
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+BILLING_ACCOUNT="${BILLING_ACCOUNT:-$(gcloud billing projects describe "$PROJECT_ID" --format='value(billingAccountName)' | sed 's#billingAccounts/##')}"
+: "${BILLING_ACCOUNT:?this project has no billing account: link it in Console > Billing}"
+echo "Project: $PROJECT_ID   Billing account: $BILLING_ACCOUNT   Region: $REGION"
 
 step "1/7 Enable APIs"
 gcloud services enable container.googleapis.com artifactregistry.googleapis.com aiplatform.googleapis.com \
@@ -47,6 +51,9 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
 
 step "5/7 GitHub Actions deploy identity (Workload Identity Federation, no keys)"
 SA="github-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
+if [ -z "${GITHUB_REPO:-}" ]; then
+  echo "GITHUB_REPO not set: skipping (deploy with ./scripts/deploy.sh; re-run later with GITHUB_REPO=owner/name)"
+else
 exists gcloud iam service-accounts describe "$SA" || \
   gcloud iam service-accounts create github-deployer --display-name="GitHub Actions deployer"
 for role in roles/artifactregistry.writer roles/container.developer; do
@@ -62,6 +69,7 @@ exists gcloud iam workload-identity-pools providers describe github --location=g
     --attribute-condition="assertion.repository=='${GITHUB_REPO}'"
 gcloud iam service-accounts add-iam-policy-binding "$SA" --quiet --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}" >/dev/null
+fi
 
 step "6/7 Budget \$${BUDGET_USD} with alerts at 50%, 75%, 90%, 100% and 100% forecast"
 CHANNEL_ARGS=()
@@ -86,7 +94,7 @@ if ! gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='
 fi
 
 step "7/7 Values for GitHub → Settings → Secrets and variables → Actions"
-cat <<EOF
+[ -n "${GITHUB_REPO:-}" ] && cat <<EOF
   GCP_PROJECT_ID   = ${PROJECT_ID}
   GCP_REGION       = ${REGION}
   WIF_PROVIDER     = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github

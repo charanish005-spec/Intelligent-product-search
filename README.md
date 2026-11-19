@@ -52,7 +52,24 @@ Shopper ─▶ search-api ─┬─▶ v1: productcatalogservice.SearchProducts 
    `GOOGLE_CLOUD_PROJECT=<your project>`, then `./scripts/run_local.sh` without `MODEL_PROVIDER`.
 5. **Compare v1 and v2.** In a second terminal: `python eval/run_eval.py --version both`.
 
-## Deploy to Google Cloud
+## Deploy from Google Cloud Shell (easiest)
+
+Cloud Shell is a free terminal in the browser with `gcloud`, `kubectl` and `git` already installed and signed in.
+
+1. Open <https://shell.cloud.google.com>, pick your project, and authorize Cloud Shell.
+2. Upload `intelligent-product-search.zip` (⋮ menu → **Upload**), then:
+   ```bash
+   unzip -q intelligent-product-search.zip && cd intelligent-product-search
+   ./scripts/setup_gcp.sh      # ~10-15 min: cluster, registry, AI permission, $100 budget alerts
+   ./scripts/deploy.sh         # ~10 min: builds images with Cloud Build, deploys everything
+   ./scripts/canary.sh set 10  # start the canary: 10% of searches to v2
+   ```
+3. Try it: `kubectl port-forward svc/search-api 8080:8080`, then **Web Preview → Preview on port 8080**.
+4. Score v1 vs v2 with real Gemini (second Cloud Shell tab, port-forward still running):
+   `pip install --user -q httpx pyyaml && python3 eval/run_eval.py --version both`
+5. Stop paying when you're done for the day: `./scripts/scale.sh down` (and `up` to resume).
+
+## Deploy to Google Cloud (from your own computer)
 
 You need `gcloud`, `kubectl` (`gcloud components install kubectl gke-gcloud-auth-plugin`), a project
 with billing on (the $300 free trial works), and this code in a GitHub repository.

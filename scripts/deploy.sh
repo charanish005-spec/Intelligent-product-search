@@ -3,12 +3,12 @@
 # everything in k8s/ to the cluster. GitHub Actions runs the same steps on
 # every push to main; use this for the first deploy or from your laptop.
 #
-#   export PROJECT_ID=your-project-id
 #   ./scripts/deploy.sh            # tag = current git commit (or a timestamp)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-: "${PROJECT_ID:?set PROJECT_ID}"
+PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null)}"
+: "${PROJECT_ID:?no project selected: run  gcloud config set project YOUR_PROJECT_ID}"
 REGION="${REGION:-us-central1}"
 CLUSTER="${CLUSTER:-boutique}"
 REPO="${REPO:-boutique}"
@@ -33,4 +33,4 @@ kubectl rollout status deployment/productcatalogservice --timeout=180s
 echo
 echo "Deployed ${TAG}."
 echo "Shop:   http://$(kubectl get svc frontend-external -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
-echo "Search: kubectl port-forward svc/search-api 8080:8080   then open http://localhost:8080"
+echo "Search: kubectl port-forward svc/search-api 8080:8080   then Web Preview > Preview on port 8080"
