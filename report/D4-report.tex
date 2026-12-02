@@ -1,0 +1,281 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage[hidelinks]{hyperref}
+
+% ---- Team details: fill in before submitting ----
+\newcommand{\groupid}{GroupID}
+\newcommand{\githuburl}{\url{https://github.com/<team>/intelligent-product-search}}
+\newcommand{\serviceurl}{\url{http://<shop-external-ip>}}
+% --------------------------------------------------
+
+\begin{document}
+
+\title{Intelligent Product Search for Online Boutiques:\\Migrating a Catalog Microservice to an AI Agent on Google Cloud}
+
+\author{\IEEEauthorblockN{Group \groupid}
+\IEEEauthorblockA{COEN 424 / COEN 6313 Programming on Cloud, Fall 2026\\
+Concordia University, Montreal, Canada}}
+
+\maketitle
+
+\begin{abstract}
+Online Boutique, Google's microservice reference shop, searches its catalog by matching the whole query as a substring of a product's name or description. Real shoppers describe occasions, budgets and misspell words, so most of their searches return nothing useful. We rebuilt the \texttt{SearchProducts} operation of \texttt{ProductCatalogService} as an AI agent that uses Gemini 3.1 Flash-Lite with function calling, kept the exact same gRPC interface, and migrated to it with the strangler fig pattern: a facade took over the service's address and shifted traffic from v1 to v2 in canary steps of 10\%, 25\%, 50\% and 100\%, with criteria for availability, latency, correctness, relevance and cost defined in advance. On Google Kubernetes Engine (GKE) Autopilot, v2 placed a correct product in the top five for 67--77\% of a 30-query test set against 20\% for v1, and for 70--80\% of misspelled queries against 0\%, at a p95 latency of 1.8\,s and about \$0.0003 per search. Every product v2 returned matched v1's catalog. On our free-trial billing account, Vertex AI refused about one Gemini request in four; the canary detected this as a 24\% error rate and rolled back automatically while shoppers kept receiving v1 results.
+\end{abstract}
+
+\begin{IEEEkeywords}
+cloud computing, microservices, AI agents, strangler fig, canary release, Kubernetes, cost monitoring
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\subsection{Goal}
+Give a small online boutique natural-language product search that understands what shoppers mean, while changing nothing for the services and users that already depend on the catalog, and keep the cost of the AI measurable per request.
+
+\subsection{Objectives}
+\begin{enumerate}
+\item Implement v2 of \texttt{ProductCatalogService} as an AI agent that decides which catalog tools to call, behind the same protobuf API as v1.
+\item Guarantee that v2 never returns a product the store does not sell, or one whose name or price differs from the catalog.
+\item Migrate with a strangler facade and a canary release with at least three steps, promoting or rolling back on predefined criteria.
+\item Record model usage for every request and report cost per request and in total for v1 and v2, under a budget with alerts.
+\item Automate build, test and deployment (extra feature: Docker and DevOps CI/CD).
+\end{enumerate}
+
+\subsection{Problem statement}
+In Online Boutique v0.10.7 \cite{ob}, \texttt{SearchProducts} lower-cases the query and returns products whose name or description contains it. ``Red dress'' therefore finds nothing unless those two words appear next to each other, ``sunglases'' finds nothing, and ``something for a beach wedding under \$80'' cannot work. A large language model can interpret such queries, but it can also invent products, be slow, fail, and cost money on every call. The problem is to obtain the better search without exposing shoppers or other services to those risks.
+
+\subsection{Assumptions}
+\begin{itemize}
+\item Only \texttt{SearchProducts} changes; \texttt{ListProducts} and \texttt{GetProduct} keep v1's behaviour.
+\item The catalog is small (51 products), so v2 may read the whole catalog through v1's API and filter it locally.
+\item A search answer within 2.5\,s at p95 is acceptable for an interactive shop.
+\item One facade replica is enough for the course workload; its canary statistics are kept in memory.
+\end{itemize}
+
+\subsection{Methodology}
+We worked iteratively: build locally against a rule-based stand-in for the model, test with automated gRPC tests, deploy to GKE from Cloud Shell, measure, and adjust. Relevance is measured with a fixed 30-query test set (10 with typos) scored by hit@5: the share of queries for which at least one expected product appears in the first five results. The canary applies the same synthetic shopper load at every step and compares v1 and v2 under it. Code was written with AI assistance, documented in \texttt{docs/ai-development.md}.
+
+\subsection{Schedule}
+Table~\ref{tab:schedule} lists the milestones.
+
+\begin{table}[t]
+\caption{Project schedule}
+\label{tab:schedule}
+\centering
+\begin{tabular}{@{}p{0.22\columnwidth}p{0.7\columnwidth}@{}}
+\toprule
+Milestone & Work \\
+\midrule
+Proposal & Service, scope, quality attributes, architecture sketch \\
+Nov.\ 5 & Progress report (D3); first v2 agent, test set and manifests \\
+Nov.\ 19 & First deployment on GKE; model and latency tuning; first canary step \\
+Dec.\ 2 & Same-API v2, strangler facade, Firestore traces, cost labels, canary runner, fault injection, dashboard \\
+Final week & Canary demo, presentation and report (D4) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Project Description}
+
+\subsection{Function of the service}
+A shopper types a query in a new search box in the shop header, for example ``red dres for beach weding under \$80''. v2 works out the product types, colours, occasion and budget, searches the catalog, and returns the best matching products in order. The results page is the same whichever version answered. Operators get a console that runs a query on v1 and v2 side by side and shows what the agent understood, its latency and its cost.
+
+\subsection{Architecture}
+Fig.~\ref{fig:arch} shows the deployment. The Kubernetes Service \texttt{productcatalogservice}, which the frontend, recommendation and checkout services already call, now selects the pods of a strangler facade. v1, Online Boutique's unchanged Go service, moves to \texttt{productcatalogservice-v1}; v2 runs as \texttt{productcatalog-v2}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=4mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=6mm, inner sep=2pt},
+  ext/.style={box, dashed},
+  ar/.style={-{Stealth[length=1.6mm]}}]
+\node[box] (fe) {Frontend\\(search box)};
+\node[box, right=3mm of fe] (oth) {Recommendation,\\Checkout};
+\node[box, below=6mm of $(fe)!0.5!(oth)$, fill=black!8] (fa) {Strangler facade\\canary split, checks, metrics};
+\node[box, below left=6mm and -4mm of fa] (v1) {v1 (Go)\\keyword match};
+\node[box, below right=6mm and -4mm of fa] (v2) {v2 (Python)\\AI agent};
+\node[ext, below=6mm of v2] (gem) {Vertex AI\\Gemini 3.1 Flash-Lite};
+\node[ext, left=3mm of gem] (fs) {Firestore\\agent\_traces};
+\node[ext, below=6mm of v1, xshift=-6mm] (cm) {ConfigMap\\search-canary};
+\draw[ar] (fe) -- (fa);
+\draw[ar] (oth) -- node[right, pos=0.45]{gRPC} (fa);
+\draw[ar] (fa) -- (v1);
+\draw[ar] (fa) -- (v2);
+\draw[ar] (v2) -- (gem);
+\draw[ar] (v2) -- (fs);
+\draw[ar] (v2.west) -- node[above]{catalog} (v1.east);
+\draw[ar, dashed] (cm) -- (fa.west);
+\end{tikzpicture}
+\caption{Deployment on GKE Autopilot. All callers keep the address \texttt{productcatalogservice:3550} and the API \texttt{hipstershop.ProductCatalogService}.}
+\label{fig:arch}
+\end{figure}
+
+\textit{Patterns.} The migration uses the strangler fig pattern \cite{fowler} with a facade in front of both versions. The facade also acts as an anti-corruption layer: v2 reports its model usage in gRPC trailing metadata, and the facade consumes it without passing it on, so the public contract is unchanged. Inside v2, the agent follows the tool-use (ReAct-style) pattern \cite{react}: the model chooses tool calls, the service executes them, and a final structured tool call carries the answer.
+
+\textit{Microservice versus agent.} v1 is deterministic: the same query always yields the same products in microseconds, at no variable cost. v2 delegates the decision of what to search for to a model, so its result depends on the model's interpretation, takes about a second, costs tokens, and needs guards against invented answers.
+
+\textit{Cloud technologies.} GKE Autopilot \cite{gke} runs all services; Vertex AI serves Gemini; Firestore \cite{fs} (Native mode) stores agent traces; Workload Identity \cite{wi} gives pods Google credentials without keys, and Workload Identity Federation does the same for GitHub Actions; Cloud Build and Artifact Registry build and store images; Managed Service for Prometheus and Cloud Monitoring collect the canary metrics and host the dashboard; Cloud Billing budgets and GKE cost allocation report spending.
+
+\textit{Data model, storage and access.} Online Boutique's data is unchanged: \texttt{Product} (id, name, description, picture, \texttt{price\_usd} as \texttt{Money}, categories) read from \texttt{products.json} by v1, and \texttt{CartItem} records keyed by session in Redis. We expanded the catalog to 51 products, delivered as a ConfigMap mounted as v1's \texttt{products.json}; v2 and the facade read it only through v1's gRPC API, so there is one source of truth. The agent's context goes to the NoSQL store Firestore: one document per v2 search in collection \texttt{agent\_traces}, with the query, the agent's interpretation, the tool calls and their arguments, the returned and rejected product ids, the model and its settings, model calls, input and output tokens, cost, latency and any error. Writes are asynchronous so they never add latency. The canary share is a ConfigMap value that the facade re-reads every 5\,s.
+
+\subsection{Technical implementation}
+\textit{v2 agent.} For each search, Gemini receives the query and three function declarations: \texttt{search\_catalog} (keywords, colours, maximum price; returns up to 15 scored candidates), \texttt{get\_product}, and \texttt{submit\_results} (ordered ids and the agent's interpretation). Function calling \cite{fc} runs in mode \texttt{ANY}, and on the last allowed call only \texttt{submit\_results} is permitted, so each search ends with a structured answer after exactly two model calls. A grounding check then keeps an id only if it exists in the catalog, was returned by a tool in this request, and respects the budget. Thinking is set to minimal; the SDK retries HTTP 429 and 5xx errors once. Switching from Gemini 3.7 Flash to 3.1 Flash-Lite cut a model call from about 4\,s to under 1\,s on our project.
+
+\textit{Facade.} Per request the facade chooses a version from the canary share. A shopper stays on one version because the frontend sends a session id that the facade hashes into one of 100 buckets. Every v2 response is checked against v1's catalog (same id, name and price within half a cent); inconsistent products are removed and counted. If v2 fails or exceeds 8\,s, the facade answers from v1, so shoppers see no errors. It exports Prometheus metrics per version and method: requests by outcome, latency histogram, inconsistent and empty responses, model tokens and cost.
+
+\textit{Frontend.} We added \texttt{search.go}, a route \texttt{/search} and a results template to Online Boutique's Go frontend. It calls \texttt{SearchProducts} over gRPC with the session id in the metadata and converts prices to the shopper's currency.
+
+\textit{Extra feature: Docker and CI/CD.} Each service has a multi-stage Dockerfile running as a non-root user. On every push, GitHub Actions runs 17 tests, including gRPC end-to-end tests that start v1, v2 and the facade, the relevance check with the offline model, a build of the Go frontend and a render of the Kubernetes manifests. On \texttt{main} it builds the three images, pushes them to Artifact Registry and applies the manifests to GKE, never changing the canary share.
+
+\textit{Quality criteria.} We chose relevance as the quality attribute that motivates the migration, and availability, latency, consistency and cost as the attributes the migration must not degrade beyond set limits. Each is measured by the facade or the evaluator, never by v2 itself, so v2 cannot report its own success.
+
+\textit{AI-assisted development.} Following the project rules, AI use is documented with its vendor, model and prompts in \texttt{docs/ai-development.md}. Code, scripts, manifests and documentation were drafted with Claude (Claude Opus 5.5, Anthropic) and checked by automated tests, local runs and GKE deployments by the team. The runtime model of v2 is Gemini 3.1 Flash-Lite (Google Cloud), configured in the repository; its system prompt and tool declarations are versioned with the code. The Go frontend change could not be compiled in the AI workspace and is compiled by CI and Cloud Build.
+
+\textit{Security.} No keys exist in the repository or the cluster. The pod identity of v2 has only the Vertex AI user and Datastore user roles.
+
+\subsection{Migration method and comparison}
+The migration had four steps: (1) implement v2 against the same \texttt{demo.proto}; (2) move the Service address to the facade and v1 to its own Service; (3) shift traffic in canary steps \cite{sre} of 10\%, 25\%, 50\% and 100\%; (4) at each step, promote or roll back. Table~\ref{tab:criteria} gives the criteria, fixed in \texttt{canary/criteria.yaml} before the first step. Each step applies the same load for 120\,s: 40 simulated shoppers with their own sessions, 3 actions per second, 70\% of them searches. A step needs at least 20 v2 searches. The script \texttt{canary\_run.sh} sets the share, resets the statistics, runs the load, evaluates every criterion, applies the decision and saves the evidence as JSON. A dashboard in Cloud Monitoring shows the split, error rate, p95 latency, inconsistent responses and cost per search for both versions.
+
+\begin{table*}[t]
+\caption{Canary criteria for \texttt{SearchProducts}, measured at the facade under the same load for v1 and v2}
+\label{tab:criteria}
+\centering
+\begin{tabular}{@{}p{0.13\textwidth}p{0.36\textwidth}p{0.18\textwidth}p{0.26\textwidth}@{}}
+\toprule
+Metric & How measured & Threshold to promote & Action when violated \\
+\midrule
+Availability & v2 error rate in the step: non-OK gRPC status or timeout (8\,s) & $\le$1\% and $\le$ v1 + 0.5 pt & Over 2\%: route all traffic back to v1 \\
+Latency & p95 of v2 response time at the facade & $\le$2.5\,s & Over 2.5\,s: hold; over 6\,s: roll back \\
+Correctness / consistency & Share of v2 responses whose every product exists in v1's catalog with the same name and price & 100\% & Any inconsistent product: roll back \\
+Relevance & hit@5 on the 30-query test set, v2 vs.\ v1 & $\ge$80\% and $\ge$ v1 + 15 pt & Below v1: roll back; below 80\%: hold \\
+Cost & Model cost per v2 search from token counts & $\le$\$0.005 & Over \$0.005: hold; over \$0.02: roll back \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:compare} compares the versions on cost and on the quality attribute we targeted, relevance, plus latency and consistency. The measurements come from GKE on November~19: a 10\% canary step with 300 shopper searches and three runs of the test set.
+
+\begin{table}[t]
+\caption{v1 vs.\ v2 on GKE (Gemini 3.1 Flash-Lite)}
+\label{tab:compare}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Measure & v1 & v2 \\
+\midrule
+hit@5, 30 queries & 20\% & 67--77\% \\
+hit@5, 10 queries with typos & 0\% & 70--80\% \\
+p95 latency & 0.01\,s & 1.8\,s \\
+Consistent responses & 100\% & 100\% \\
+Error rate (10\% step) & 0.0\% & 24.1\% \\
+Model cost per search & \$0 & $\approx$\$0.0003 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At that step, latency, correctness and cost passed and relevance (67\%) was below the 80\% promotion threshold, which alone means hold. Availability failed: Vertex AI answered about a quarter of requests with \texttt{403 PERMISSION\_DENIED}, stating that the model requires an eligible paid billing account. The error rate of 24.1\% exceeded the 2\% rollback threshold, so the canary set the share back to 0\%. Shoppers saw no failure because the facade answered those searches from v1. We did not retry the 403 responses or relax the criterion, since doing so would hide a real availability problem.
+
+To demonstrate a deterministic promotion and rollback, v2 has two fault-injection settings, an error rate and an added delay. With no fault, a 10\% step promotes to 25\%; with \texttt{inject\_fault.sh errors 0.5}, the next step measures about 50\% errors and rolls back to 0\%. We verified both paths locally with the offline model: the clean 10\% step passed every criterion and set the share to 25\%, and with half of v2's searches failing, the 25\% step measured a 48.9\% error rate and set the share to 0\%. The same two steps are run live on GKE in the demo, with the dashboard open.
+
+\textit{Test set.} The 30 queries cover plain product names (``sandals''), attributes (``black dress for a cocktail party''), occasions (``something to wear to a beach wedding''), budgets (``jeans under \$60''), ten misspellings (``sunglases'', ``lether crossbody bag'') and two queries that should return nothing (``asdfghjkl''). Each query lists the product ids that count as correct. The set is versioned in \texttt{eval/queries.json}, and the evaluator calls the facade with an operator header that forces the version and keeps evaluation traffic out of the canary statistics.
+
+\subsection{Cost report}
+A budget of CA\$100 (the billing account's currency) with email alerts at 50\%, 75\%, 90\% and 100\% and at a 100\% forecast was created before the first deployment. Every catalog pod carries the labels \texttt{component: productcatalog} and \texttt{version: v1|v2|facade}, and GKE cost allocation turns those labels into cost lines in Cloud Billing. Model usage is recorded per request in Firestore and summed by the facade; \texttt{scripts/cost\_report.py} combines it with pod cost at Autopilot list prices (\$0.0445 per vCPU-hour, \$0.0049225 per GiB-hour). Table~\ref{tab:cost} gives the results.
+
+\begin{table}[t]
+\caption{Cost per request and for one full canary run}
+\label{tab:cost}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Item & v1 & v2 \\
+\midrule
+Model calls per search & 0 & 2 \\
+Model cost per search & \$0 & \$0.00028 \\
+Model cost per 1{,}000 searches & \$0 & \$0.28 \\
+Pod vCPU / memory & 0.1 / 64\,Mi & 0.25 / 512\,Mi \\
+Pod cost per hour & \$0.0048 & \$0.0136 \\
+Searches in a full canary run & 542 & 466 \\
+Model cost of a full canary run & \$0 & \$0.13 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The facade pod adds \$0.0124 per hour. A full canary run has four 120\,s steps of 252 searches each, split by the share (10, 25, 50 and 100\%). The model cost of v2 is small next to compute: the whole catalog path costs about \$0.03 per hour of running pods. The rest of Online Boutique and the cluster dominate spending, which is why we scale the deployments to zero between sessions with \texttt{scripts/scale.sh}.
+
+\subsection{Source code and service URLs}
+Source code: \githuburl. Shop: \serviceurl. Operator console: through \texttt{kubectl port-forward svc/catalog-facade 8080:8080}. The repository README maps each project requirement to the files that meet it.
+
+\section{Discussion}
+
+\subsection{Experience}
+The largest change came late: our first design exposed v2 as a separate HTTP search API, which met the functional goal but not the requirement that clients cannot tell the versions apart. Rebuilding v2 as a \texttt{ProductCatalogService} implementation and putting a facade on the existing address made the migration invisible to every caller, and also simplified the frontend change. Running all cloud commands from Cloud Shell avoided installing tools locally and gave every team member the same environment.
+
+\subsection{Observations}
+Model choice dominated latency. Two calls to Gemini 3.7 Flash took about 8\,s, reaching our 8\,s timeout; Flash-Lite with minimal thinking brought p95 to 1.8\,s. Limiting the agent to one catalog search per query was as important as the model choice. The grounding check is what allows a 100\% consistency criterion to be enforced rather than hoped for. The free-trial refusals were the main obstacle: they are a property of the account, not of the code, and the canary handled them exactly as designed.
+
+Table~\ref{tab:cloud} summarises the strengths and limitations of the cloud technologies as we experienced them.
+
+\begin{table}[t]
+\caption{Cloud technologies: strengths and limitations observed}
+\label{tab:cloud}
+\centering
+\begin{tabular}{@{}p{0.2\columnwidth}p{0.35\columnwidth}p{0.35\columnwidth}@{}}
+\toprule
+Technology & Strength & Limitation \\
+\midrule
+GKE Autopilot & No nodes to manage; billed per pod request & Slow first scale-up; minimum pod sizes \\
+Vertex AI & Function calling; no API key with Workload Identity & Free-trial 403s; preview model names retired \\
+Firestore & Schemaless traces, no server & Writes must be asynchronous to keep latency low \\
+Cloud Build & Same images for CI and Cloud Shell & Build minutes count against the budget \\
+Billing, Monitoring & Budgets, label costs, PromQL dashboards & Billing data arrives hours late \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lessons learned}
+\begin{itemize}
+\item Define the criteria, the load and the evidence before the first canary step; the rollback on November~19 was unambiguous because of this.
+\item Keep the public API fixed and move experimental data (usage, interpretation) to side channels such as trailing metadata.
+\item A rule-based stand-in for the model makes tests fast, free and repeatable, and catches integration errors before any cloud spending.
+\item Set the budget and labels first: cost per version could be reported from the first deployment.
+\item Billing data arrives hours late, so live cost control needs the application's own token counts.
+\end{itemize}
+
+\textit{Limitations.} Canary statistics are held in one facade replica; several replicas would need the Prometheus metrics as the source of truth. v2 adds about 1.8\,s per search. Promotion beyond 10\% on GKE requires a paid billing account.
+
+\section{Contribution of each member}
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}p{0.3\columnwidth}p{0.62\columnwidth}@{}}
+\toprule
+Member & Contribution \\
+\midrule
+Member 1 & \\
+Member 2 & \\
+Member 3 & \\
+Member 4 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{GitHub repository and service}
+Repository: \githuburl\\
+Service: \serviceurl
+
+\begin{thebibliography}{9}
+\bibitem{ob} Google Cloud Platform, ``Online Boutique: cloud-first microservices demo application,'' v0.10.7. [Online]. Available: \url{https://github.com/GoogleCloudPlatform/microservices-demo}
+\bibitem{fowler} M. Fowler, ``StranglerFigApplication,'' 2004. [Online]. Available: \url{https://martinfowler.com/bliki/StranglerFigApplication.html}
+\bibitem{sre} B. Beyer, N. R. Murphy, D. K. Rensin, K. Kawahara, and S. Thorne, \emph{The Site Reliability Workbook}, ch.~16, ``Canarying Releases.'' O'Reilly, 2018.
+\bibitem{react} S. Yao \emph{et al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in \emph{Proc. ICLR}, 2023.
+\bibitem{fc} Google Cloud, ``Function calling with the Gemini API,'' Vertex AI documentation. [Online]. Available: \url{https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/function-calling}
+\bibitem{gke} Google Cloud, ``GKE Autopilot overview'' and ``GKE cost allocation,'' Kubernetes Engine documentation. [Online]. Available: \url{https://cloud.google.com/kubernetes-engine/docs}
+\bibitem{fs} Google Cloud, ``Firestore documentation.'' [Online]. Available: \url{https://cloud.google.com/firestore/docs}
+\bibitem{wi} Google Cloud, ``Workload Identity Federation for GKE.'' [Online]. Available: \url{https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity}
+\end{thebibliography}
+
+\end{document}
