@@ -1,15 +1,21 @@
 # Everything that runs in the GKE cluster.
-#   kubectl kustomize k8s           # render
-#   ./scripts/deploy.sh             # build images, render with image tags, apply
+#   kubectl kustomize k8s        # render
+#   ./scripts/deploy.sh          # build images, render with image tags, apply
+#
+# Strangler pattern for ProductCatalogService:
+#   callers ──▶ Service productcatalogservice ──▶ catalog-facade ──┬─▶ productcatalogservice-v1 (Online Boutique, v1)
+#                                                                  └─▶ productcatalog-v2 (AI agent, v2)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- boutique           # Online Boutique v0.10.7 (v1 keyword search lives in productcatalogservice)
-- catalog            # our 51-product catalog + product pictures, as ConfigMaps
-- search-agent.yaml  # v2: AI search agent
-- search-api.yaml    # stable search endpoint + canary split
-- monitoring.yaml    # Managed Prometheus scraping of search-api metrics
+- boutique                     # Online Boutique v0.10.7 (unchanged release manifests)
+- catalog                      # our 51-product catalog + product pictures, as ConfigMaps
+- productcatalog-v1-service.yaml
+- productcatalog-v2.yaml       # v2: AI agent, same gRPC interface
+- catalog-facade.yaml          # the strangler facade + canary split
+- monitoring.yaml              # Managed Prometheus scraping of the facade's metrics
 patches:
 - path: patches/no-loadgenerator.yaml
-- path: patches/productcatalog-catalog.yaml
-- path: patches/frontend-images.yaml
+- path: patches/productcatalog-v1.yaml
+- path: patches/productcatalog-service-to-facade.yaml
+- path: patches/frontend.yaml

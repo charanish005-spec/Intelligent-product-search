@@ -1,0 +1,94 @@
+# v2: the AI agent version of ProductCatalogService (same gRPC interface).
+# Calls Gemini on Vertex AI and writes agent context to Firestore using
+# Workload Identity: the `productcatalog-v2` Kubernetes service account is
+# granted roles/aiplatform.user and roles/datastore.user by scripts/setup_gcp.sh.
+# No API keys anywhere.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: productcatalog-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: productcatalog-v2
+  labels:
+    app: productcatalog-v2
+    component: productcatalog
+    version: v2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: productcatalog-v2
+  template:
+    metadata:
+      labels:
+        app: productcatalog-v2
+        component: productcatalog
+        version: v2
+    spec:
+      serviceAccountName: productcatalog-v2
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+      - name: server
+        image: catalog-v2  # replaced with the Artifact Registry image at deploy time
+        ports:
+        - containerPort: 3550
+        env:
+        - name: PORT
+          value: "3550"
+        - name: V1_ADDR
+          value: productcatalogservice-v1:3550
+        - name: MODEL_PROVIDER
+          value: gemini
+        - name: GEMINI_MODEL            # ~1 s per call on our project; gemini-3.7-flash was ~4 s
+          value: gemini-3.1-flash-lite
+        - name: THINKING_LEVEL          # MINIMAL for Flash-Lite (gemini-3.7-flash only accepts LOW and up)
+          value: MINIMAL
+        - name: GOOGLE_CLOUD_LOCATION
+          value: global
+        - name: PRICE_INPUT_PER_M       # USD per million tokens, for the per-request cost figures
+          value: "0.25"
+        - name: PRICE_OUTPUT_PER_M
+          value: "1.50"
+        - name: TRACE_STORE             # agent context in Firestore (the project's NoSQL store)
+          value: firestore
+        - name: TRACE_COLLECTION
+          value: agent_traces
+        - name: FAULT_ERROR_RATE        # rollback demo: scripts/inject_fault.sh
+          value: "0"
+        - name: FAULT_DELAY_S
+          value: "0"
+        readinessProbe:
+          tcpSocket:
+            port: 3550
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: productcatalog-v2
+  labels:
+    component: productcatalog
+    version: v2
+spec:
+  selector:
+    app: productcatalog-v2
+  ports:
+  - name: grpc
+    port: 3550
+    targetPort: 3550

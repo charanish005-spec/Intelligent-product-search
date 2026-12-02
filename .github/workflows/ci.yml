@@ -1,13 +1,14 @@
-# CI: every push and pull request runs the unit tests, starts the whole search
-# stack with the offline test model, runs the 30-query test set (10 with typos)
-# against v1 and v2, and checks that the Kubernetes manifests render.
+# CI: every push and pull request runs the unit and gRPC end-to-end tests,
+# starts the catalog stack with the offline test model, runs the 30-query test
+# set through the facade against v1 and v2, compiles the modified frontend, and
+# checks that the Kubernetes manifests render.
 name: ci
 on:
   push:
   pull_request:
 
 jobs:
-  test:
+  python:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -17,9 +18,9 @@ jobs:
         cache: pip
     - run: pip install -r requirements-dev.txt
     - run: bash scripts/gen_proto.sh
-    - name: Unit tests
+    - name: Unit and gRPC end-to-end tests
       run: python -m pytest -q
-    - name: End-to-end relevance check (offline model)
+    - name: Relevance check through the facade (offline model)
       run: |
         MODEL_PROVIDER=fake V2_PERCENT=50 bash scripts/run_local.sh > local.log 2>&1 &
         for i in $(seq 1 30); do curl -sf localhost:8080/healthz && break; sleep 1; done
@@ -35,5 +36,20 @@ jobs:
       with:
         name: eval-report
         path: eval-report.json
-    - name: Kubernetes manifests render
-      run: kubectl kustomize k8s > /dev/null
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: services/frontend/go.mod
+    - name: Build the frontend with the search box
+      working-directory: services/frontend
+      run: go build ./...
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - run: kubectl kustomize k8s > /dev/null

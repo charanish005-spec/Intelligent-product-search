@@ -6,6 +6,6 @@ set -euo pipefail
 case "${1:-}" in
   down) kubectl scale deployment --all --replicas=0 ;;
   up)   kubectl scale deployment --all --replicas=1
-        kubectl rollout status deployment/search-api --timeout=300s ;;
+        kubectl rollout status deployment/catalog-facade --timeout=300s ;;
   *)    echo "usage: $0 down|up"; exit 1 ;;
 esac

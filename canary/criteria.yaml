@@ -1,21 +1,42 @@
-# Canary criteria from the D3.1 progress report. scripts/canary_check.py reads this.
-# Each metric: pass threshold (promote only when all pass) and the action if breached.
+# Canary criteria, defined before the canary starts (COEN 6313 project description).
+# Each metric compares v2 with v1 under the same load, on the migrated operation
+# (ProductCatalogService.SearchProducts), measured by the strangler facade.
+# scripts/canary_check.py evaluates this file; docs/canary.md shows it as a table.
 stages: [10, 25, 50, 100]
-min_v2_searches: 200        # each stage needs at least this much v2 traffic before deciding
+load:
+  duration_s: 120          # same load at every step (scripts/traffic.py)
+  rate_per_s: 3            # shopper actions per second through the shop
+  search_share: 0.7        # 70% searches, 30% browsing
+min_v2_searches: 20        # fewer than this in a step = not enough evidence, hold
 
 metrics:
-  error_rate:
+  availability:
+    measured: "v2 SearchProducts error rate in the step window: non-OK gRPC status or timeout (8 s), counted by the facade"
+    value: error_rate
     promote_if: "v2 <= 0.01 and v2 <= v1 + 0.005"
     rollback_if: "v2 > 0.02"
-  p95_latency_s:
+    action: "Over 2%: route all traffic back to v1 (canary 0%)"
+  latency:
+    measured: "p95 of v2 SearchProducts response time at the facade in the step window"
+    value: p95_latency_s
     promote_if: "v2 <= 2.5"
-    hold_if: "v2 > 4.0"
-  relevance_hit_at_5:
+    rollback_if: "v2 > 6.0"
+    action: "Over 2.5 s: hold at this step; over 6 s: roll back"
+  correctness:
+    measured: "Share of v2 responses whose every product exists in v1's catalog with the same name and price (facade check)"
+    value: consistent_rate
+    promote_if: "v2 >= 1.0"
+    rollback_if: "v2 < 1.0"
+    action: "Any inconsistent product: roll back"
+  relevance:
+    measured: "hit@5 on the 30-query test set (10 with typos), v2 vs v1, run at each step (eval/run_eval.py)"
+    value: hit_at_5
     promote_if: "v2 >= 0.80 and v2 >= v1 + 0.15"
     rollback_if: "v2 < v1"
-  invalid_result_rate:
-    promote_if: "v2 == 0"
-    rollback_if: "v2 > 0"
-  cost_per_1000_usd:
-    promote_if: "v2 <= 5.0"
-    hold_if: "v2 > 8.0"
+    action: "Below v1: roll back; below 80%: hold"
+  cost:
+    measured: "Model cost per v2 search from token counts (Gemini price list), vs v1 ($0) and the budget"
+    value: cost_per_request_usd
+    promote_if: "v2 <= 0.005"
+    rollback_if: "v2 > 0.02"
+    action: "Over $0.005: hold; over $0.02: roll back"

@@ -27,27 +27,39 @@ BILLING_ACCOUNT="${BILLING_ACCOUNT:-$(gcloud billing projects describe "$PROJECT
 : "${BILLING_ACCOUNT:?this project has no billing account: link it in Console > Billing}"
 echo "Project: $PROJECT_ID   Billing account: $BILLING_ACCOUNT   Region: $REGION"
 
-step "1/7 Enable APIs"
+step "1/8 Enable APIs"
 gcloud services enable container.googleapis.com artifactregistry.googleapis.com aiplatform.googleapis.com \
   monitoring.googleapis.com logging.googleapis.com billingbudgets.googleapis.com cloudbuild.googleapis.com \
-  iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com redis.googleapis.com
+  iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com redis.googleapis.com \
+  firestore.googleapis.com
 
-step "2/7 GKE Autopilot cluster '$CLUSTER' in $REGION (takes ~10 min the first time)"
+step "2/8 GKE Autopilot cluster '$CLUSTER' in $REGION (takes ~10 min the first time)"
 if ! exists gcloud container clusters describe "$CLUSTER" --region "$REGION"; then
   gcloud container clusters create-auto "$CLUSTER" --region "$REGION"
 fi
 gcloud container clusters get-credentials "$CLUSTER" --region "$REGION"
+# GKE cost allocation: pod labels (version: v1 / v2 / facade) show up in Cloud
+# Billing, so the costs of v1 and v2 can be separated.
+gcloud container clusters update "$CLUSTER" --region "$REGION" --enable-cost-allocation --quiet >/dev/null 2>&1 \
+  && echo "GKE cost allocation: on" \
+  || echo "GKE cost allocation: could not enable from here; turn it on in Console > Kubernetes Engine > $CLUSTER > Details"
 
-step "3/7 Artifact Registry repository '$REPO'"
+step "3/8 Artifact Registry repository '$REPO'"
 if ! exists gcloud artifacts repositories describe "$REPO" --location "$REGION"; then
   gcloud artifacts repositories create "$REPO" --repository-format=docker --location="$REGION" \
     --description="Intelligent Product Search images"
 fi
 
-step "4/7 Let the search-agent pod call Vertex AI (Workload Identity, no keys)"
-gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
-  --role=roles/aiplatform.user \
-  --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${PROJECT_ID}.svc.id.goog/subject/ns/default/sa/search-agent" >/dev/null
+step "4/8 Firestore database (agent context store, Native mode)"
+if ! exists gcloud firestore databases describe --database="(default)"; then
+  gcloud firestore databases create --database="(default)" --location=nam5 --type=firestore-native
+fi
+
+step "5/8 Let the v2 pod use Vertex AI and Firestore (Workload Identity, no keys)"
+for role in roles/aiplatform.user roles/datastore.user; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet --role="$role" \
+    --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${PROJECT_ID}.svc.id.goog/subject/ns/default/sa/productcatalog-v2" >/dev/null
+done
 
 # Cloud Build and GKE nodes run as the Compute Engine default service account on
 # newer projects; make sure it can read the build source, push/pull images and log.
@@ -57,7 +69,7 @@ for role in roles/artifactregistry.writer roles/storage.objectViewer roles/loggi
     --member="serviceAccount:${COMPUTE_SA}" --role="$role" >/dev/null
 done
 
-step "5/7 GitHub Actions deploy identity (Workload Identity Federation, no keys)"
+step "6/8 GitHub Actions deploy identity (Workload Identity Federation, no keys)"
 SA="github-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
 if [ -z "${GITHUB_REPO:-}" ]; then
   echo "GITHUB_REPO not set: skipping (deploy with ./scripts/deploy.sh; re-run later with GITHUB_REPO=owner/name)"
@@ -80,7 +92,7 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" --quiet --role=roles/ia
 fi
 
 CURRENCY="$(gcloud billing accounts describe "$BILLING_ACCOUNT" --format='value(currencyCode)')"
-step "6/7 Budget ${BUDGET_USD} ${CURRENCY} with alerts at 50%, 75%, 90%, 100% and 100% forecast"
+step "7/8 Budget ${BUDGET_USD} ${CURRENCY} with alerts at 50%, 75%, 90%, 100% and 100% forecast"
 CHANNEL_ARGS=()
 if [ -n "${TEAM_EMAILS:-}" ]; then
   channels=()
@@ -94,7 +106,7 @@ if [ -n "${TEAM_EMAILS:-}" ]; then
   done
   CHANNEL_ARGS=(--notifications-rule-monitoring-notification-channels="$(IFS=,; echo "${channels[*]}")")
 fi
-if ! gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='value(displayName)' | grep -qx "ips-${PROJECT_ID}"; then
+if ! gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='value(displayName)' | grep -q "^ips-"; then
   gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" --display-name="ips-${PROJECT_ID}" \
     --budget-amount="${BUDGET_USD}${CURRENCY}" --filter-projects="projects/${PROJECT_ID}" \
     --threshold-rule=percent=0.5 --threshold-rule=percent=0.75 --threshold-rule=percent=0.9 \
@@ -102,7 +114,7 @@ if ! gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='
     "${CHANNEL_ARGS[@]}"
 fi
 
-step "7/7 Values for GitHub → Settings → Secrets and variables → Actions"
+step "8/8 Values for GitHub → Settings → Secrets and variables → Actions"
 [ -n "${GITHUB_REPO:-}" ] && cat <<EOF
   GCP_PROJECT_ID   = ${PROJECT_ID}
   GCP_REGION       = ${REGION}

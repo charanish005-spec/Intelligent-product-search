@@ -2,8 +2,8 @@ import itertools
 
 from google.genai import types
 
-from search_agent.agent import SearchAgent
-from search_agent.llm import FakeModel
+from catalog_v2.agent import SearchAgent
+from catalog_v2.llm import FakeModel
 
 
 def test_fake_model_handles_typos_and_budget(catalog, by_name):

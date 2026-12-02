@@ -1,137 +1,81 @@
 # Intelligent Product Search for Online Boutiques
 
-Project Option B. Shoppers type the way they talk — occasions, budgets, typos — and get back only
-products the store really sells.
+COEN 424 / COEN 6313 Programming on Cloud, Fall 2026 · **Option B** (Online Boutique).
 
-- **v1** is the keyword search already inside Google's Online Boutique (`productcatalogservice`).
-- **v2** is an AI agent: Gemini 3.7 Flash on Vertex AI interprets the query, calls catalog tools,
-  picks the best matches, and every result is checked against the catalog.
-- **search-api** is the one stable endpoint. It sends a set share of searches to v2 (the canary),
-  falls back to v1 if v2 fails, and records the five canary metrics.
-
-Everything runs on a GKE Autopilot cluster in `us-central1`.
+Shoppers search the way they talk (occasions, budgets, typos) and get back only products the store sells.
+We migrate Online Boutique's **ProductCatalogService** from a microservice (v1) to an AI agent (v2) behind a
+**strangler facade**, canary the traffic between them, and monitor the cost.
 
 ```
-Shopper ─▶ search-api ─┬─▶ v1: productcatalogservice.SearchProducts (keyword)
-                       └─▶ v2: search-agent ─▶ Gemini (Vertex AI)
-                                      └─────▶ productcatalogservice (tools)
+Shopper ─▶ frontend (+ search box) ─▶ productcatalogservice ═▶ catalog-facade ─┬─▶ v1  productcatalogservice (keyword)
+                                       (same gRPC API, unchanged address)       └─▶ v2  productcatalog-v2 (AI agent)
+                                                                                         ├─▶ Gemini 3.1 Flash-Lite (Vertex AI)
+                                                                                         └─▶ Firestore: agent_traces
 ```
 
-## What's in the repo
+## Requirements → where they are met
+
+| Requirement | Where |
+| --- | --- |
+| 1. Cloud platform + platform features | GKE Autopilot, Vertex AI, Firestore, Cloud Build, Artifact Registry, Managed Prometheus, Workload Identity ([architecture](docs/architecture.md)) |
+| 2. Data model | [docs/architecture.md › Data model](docs/architecture.md#data-model) |
+| 3. NoSQL store | Firestore collection `agent_traces`: the v2 agent's context and usage per request |
+| 4. v1 microservice + v2 AI agent, same API, strangler canary | `services/catalog_v2` (same `hipstershop.ProductCatalogService`), `services/catalog_facade`, `k8s/` |
+| 5. Cost monitoring | Budget with alerts (`scripts/setup_gcp.sh`), pod labels `version: v1/v2/facade` + GKE cost allocation, tokens and cost per request (facade metrics, Firestore), `scripts/cost_report.py` |
+| 6. GitHub | This repository; no keys anywhere (Workload Identity) |
+| Canary criteria, ≥3 steps, fixed load, dashboard, promote + rollback | [docs/canary.md](docs/canary.md), `canary/criteria.yaml`, `scripts/canary_run.sh`, `scripts/inject_fault.sh`, `monitoring/dashboard.json` |
+| Extra feature: Docker + DevOps CI/CD | Dockerfiles, `cloudbuild.yaml`, `.github/workflows/ci.yml` and `deploy.yml` |
+| Vibe coding record | [docs/ai-development.md](docs/ai-development.md) |
+
+## Repository
 
 | Path | What it is |
 | --- | --- |
-| `services/search_agent/` | v2 agent: prompt, tool loop, catalog tools, grounding check (`agent.py`, `tools.py`, `llm.py`) |
-| `services/search_api/` | Search endpoint, canary split, `/stats`, `/metrics`, demo page at `/` |
-| `ipsearch/` | Shared catalog client (gRPC) and text helpers |
-| `k8s/` | Kustomize: Online Boutique v0.10.7 + our services, catalog and pictures as ConfigMaps |
-| `k8s/catalog/products.json` | 51 products: Online Boutique's 9 + 42 boutique items |
-| `eval/queries.json` | 30 test queries with expected products (10 with typos, 2 deliberately unclear) |
-| `canary/criteria.yaml` | The canary table from the progress report: thresholds and actions |
-| `scripts/` | Setup, deploy, canary control, traffic, cost control, local run |
-| `monitoring/dashboard.json` | Cloud Monitoring dashboard for the canary metrics |
-| `.github/workflows/` | `ci.yml` (tests + test-set run on every push), `deploy.yml` (build, push, roll out) |
+| `services/catalog_v2/` | v2: gRPC ProductCatalogService; `agent.py` (loop + prompt), `tools.py` (catalog tools + grounding check), `llm.py` (Gemini + offline test model), `traces.py` (Firestore) |
+| `services/catalog_facade/` | Strangler facade: routing, consistency check, fallback, `/stats`, `/metrics`, operator console |
+| `services/frontend/` | Online Boutique v0.10.7 frontend + `search.go`, `templates/search.html` |
+| `ipsearch/` | Shared gRPC catalog client and text helpers |
+| `protos/demo.proto` | Online Boutique's API (unchanged) |
+| `k8s/` | Kustomize: Online Boutique v0.10.7 + facade, v2, catalog and pictures |
+| `canary/criteria.yaml` | Canary criteria table |
+| `eval/` | 30-query relevance test set and runner |
+| `scripts/` | Setup, deploy, canary, load, fault injection, cost report, local run |
+| `tests/` | 17 tests, incl. gRPC end-to-end through the facade |
 
-## Run it on your laptop (no cloud needed)
+## Run locally (no cloud)
 
-1. **Install dependencies.** Python 3.12+:
-   ```bash
-   python -m venv .venv && source .venv/bin/activate
-   pip install -r requirements-dev.txt
-   bash scripts/gen_proto.sh
-   ```
-2. **Run the tests.** `python -m pytest -q` (16 tests).
-3. **Start the stack with the offline test model.**
-   ```bash
-   MODEL_PROVIDER=fake ./scripts/run_local.sh
-   ```
-   This starts a local copy of the catalog service, the agent and search-api. Open <http://localhost:8080>.
-   The `fake` model is a rule-based stand-in so tests and CI can run without cloud access; it is not
-   the AI component and its relevance score means nothing.
-4. **Use real Gemini locally (optional).** Run `gcloud auth application-default login`, set
-   `GOOGLE_CLOUD_PROJECT=<your project>`, then `./scripts/run_local.sh` without `MODEL_PROVIDER`.
-5. **Compare v1 and v2.** In a second terminal: `python eval/run_eval.py --version both`.
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt && bash scripts/gen_proto.sh
+python -m pytest -q
+MODEL_PROVIDER=fake ./scripts/run_local.sh          # console at http://localhost:8080
+```
 
-## Deploy from Google Cloud Shell (easiest)
+`MODEL_PROVIDER=fake` is a rule-based stand-in for Gemini used by tests and CI; it is not the AI component.
 
-Cloud Shell is a free terminal in the browser with `gcloud`, `kubectl` and `git` already installed and signed in.
+## Deploy (Google Cloud Shell)
 
-1. Open <https://shell.cloud.google.com>, pick your project, and authorize Cloud Shell.
-2. Upload `intelligent-product-search.zip` (⋮ menu → **Upload**), then:
-   ```bash
-   unzip -q intelligent-product-search.zip && cd intelligent-product-search
-   ./scripts/setup_gcp.sh      # ~10-15 min: cluster, registry, AI permission, $100 budget alerts
-   ./scripts/deploy.sh         # ~10 min: builds images with Cloud Build, deploys everything
-   ./scripts/canary.sh set 10  # start the canary: 10% of searches to v2
-   ```
-3. Try it: `kubectl port-forward svc/search-api 8080:8080`, then **Web Preview → Preview on port 8080**.
-4. Score v1 vs v2 with real Gemini (second Cloud Shell tab, port-forward still running):
-   `pip install --user -q httpx pyyaml && python3 eval/run_eval.py --version both`
-5. Stop paying when you're done for the day: `./scripts/scale.sh down` (and `up` to resume).
+```bash
+gcloud config set project YOUR_PROJECT_ID
+./scripts/setup_gcp.sh     # APIs, Autopilot cluster, registry, Firestore, Workload Identity, cost allocation, budget alerts
+./scripts/deploy.sh        # Cloud Build builds 3 images; applies k8s/
+gcloud monitoring dashboards create --config-from-file=monitoring/dashboard.json
+```
 
-## Deploy to Google Cloud (from your own computer)
+The shop's address is printed at the end; its header has the search box. Operator console:
+`kubectl port-forward svc/catalog-facade 8080:8080`, then Web Preview on port 8080.
 
-You need `gcloud`, `kubectl` (`gcloud components install kubectl gke-gcloud-auth-plugin`), a project
-with billing on (the $300 free trial works), and this code in a GitHub repository.
+## Canary, demo and cost
 
-1. **One-time setup.** Creates the Autopilot cluster, Artifact Registry, the Vertex AI permission for
-   the agent, the GitHub deploy identity, and the $100 budget with alerts at 50/75/90/100% and 100% forecast.
-   ```bash
-   export PROJECT_ID=your-project-id
-   export BILLING_ACCOUNT=$(gcloud billing accounts list --format='value(name)' --limit=1)
-   export GITHUB_REPO=your-user/your-repo
-   export TEAM_EMAILS="you@example.com,teammate@example.com"
-   ./scripts/setup_gcp.sh
-   ```
-   The cluster takes about 10 minutes. The script ends by printing four values.
-2. **Add the GitHub secrets.** In GitHub → Settings → Secrets and variables → Actions, add the four
-   values the script printed: `GCP_PROJECT_ID`, `GCP_REGION`, `WIF_PROVIDER`, `WIF_SERVICE_ACCOUNT`.
-3. **First deploy.** `./scripts/deploy.sh` builds both images with Cloud Build and applies `k8s/`.
-   After this, every push to `main` that passes CI deploys automatically.
-4. **Open the shop and the search page.**
-   ```bash
-   kubectl get svc frontend-external        # EXTERNAL-IP = the boutique
-   kubectl port-forward svc/search-api 8080:8080
-   ```
-   Then open <http://localhost:8080>. To show product pictures on the search page:
-   `kubectl set env deployment/search-api FRONTEND_URL=http://<EXTERNAL-IP>`.
-5. **Add the dashboard.**
-   `gcloud monitoring dashboards create --config-from-file=monitoring/dashboard.json`
-6. **Measure real relevance.** With the port-forward open:
-   `python eval/run_eval.py --version both --out eval/last_both.json`. These are the numbers to report.
+- Full canary: `./scripts/canary_run.sh` (see [docs/canary.md](docs/canary.md)).
+- Demo: one promotion (`STEPS="10" ./scripts/canary_run.sh`) and one rollback
+  (`bash scripts/inject_fault.sh errors 0.5`, then `STEPS="25" ./scripts/canary_run.sh`).
+- Relevance: `python3 eval/run_eval.py --url http://127.0.0.1:8080 --version both`.
+- Cost: `python3 scripts/cost_report.py`; billed cost per version in Cloud Billing, grouped by label `version`.
+- Between sessions: `bash scripts/scale.sh down` (and `up`).
 
-## Run the canary
+## Licences
 
-Stages are 10% → 25% → 50% → 100%. Each stage needs at least 200 v2 searches, and all five metrics
-must pass before promotion (see `canary/criteria.yaml`).
-
-1. `./scripts/canary.sh set 10` — start the canary. search-api picks it up within about a minute.
-2. `python scripts/traffic.py --searches 2500` — simulated shoppers (each sticks to one version).
-3. `python scripts/canary_check.py` — prints the v1 vs v2 table and PROMOTE, HOLD or ROLLBACK.
-   Add `--apply` to carry out the decision.
-4. Repeat until 100%. `./scripts/canary.sh rollback` sends everything back to v1 at any time.
-
-**Rollback demo.** Scale the agent down while traffic runs (`kubectl scale deployment/search-agent
---replicas=0`). v2 searches fall back to v1, the error rate goes over 2%, and `canary_check.py --apply`
-rolls back. Scale it back up afterwards.
-
-## Keep costs down
-
-- `./scripts/scale.sh down` when nobody is working (Autopilot bills only for running pods);
-  `./scripts/scale.sh up` to resume.
-- The GKE management fee for one Autopilot cluster is covered by the free tier.
-- Carts use the in-cluster Redis during development. For the final demo, `./scripts/use_memorystore.sh`
-  moves them to Memorystore (about $36/month if left on); `--undo` switches back and deletes it.
-- One v2 search costs about $0.004 at Gemini 3.7 Flash prices of $0.75 / $3.75 per million input /
-  output tokens; the estimate is in every v2 response as `cost_usd`.
-
-## How v2 stays honest
-
-- The model can only finish by calling `submit_results`; on its last allowed step it is forced to.
-- `validate()` in `tools.py` keeps an id only if it exists in the catalog **and** a tool returned it
-  during this search, and drops anything over the shopper's budget.
-- search-api checks every result against the catalog again, removes unknown ids, and counts them in
-  `search_invalid_results_total`. Any invalid result in a canary stage means rollback.
-
-Online Boutique's manifests (`k8s/boutique/`) and `protos/demo.proto` are © Google LLC under the
-Apache License 2.0.
+Online Boutique (`k8s/boutique/`, `services/frontend/`, `protos/demo.proto`) is © Google LLC, Apache License 2.0;
+our changes to the frontend are marked in `search.go`, `templates/search.html`, `main.go`, `handlers.go` and
+`templates/header.html`.

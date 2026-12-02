@@ -1,14 +1,15 @@
 # Google Cloud Managed Service for Prometheus (on by default in Autopilot)
-# scrapes search-api's /metrics every 30 s. The metrics then appear in Cloud
-# Monitoring under prometheus.googleapis.com/search_*.
+# scrapes the facade's /metrics every 30 s. The metrics appear in Cloud
+# Monitoring as prometheus.googleapis.com/catalog_*; monitoring/dashboard.json
+# charts them.
 apiVersion: monitoring.googleapis.com/v1
 kind: PodMonitoring
 metadata:
-  name: search-api
+  name: catalog-facade
 spec:
   selector:
     matchLabels:
-      app: search-api
+      app: catalog-facade
   endpoints:
   - port: http
     path: /metrics

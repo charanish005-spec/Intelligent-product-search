@@ -1,8 +1,9 @@
-# CD: after CI passes on main, build both images, push them to Artifact Registry
-# and roll them out to GKE. Authenticates with Workload Identity Federation (no
-# keys). Never touches the canary share: that only changes via scripts/canary.sh.
+# CD: after CI passes on main, build the three images, push them to Artifact
+# Registry and roll them out to GKE. Authenticates with Workload Identity
+# Federation (no keys). Never touches the canary share: that only changes via
+# scripts/canary.sh or scripts/canary_run.sh.
 #
-# Repository secrets (printed by scripts/setup_gcp.sh):
+# Repository secrets (printed by scripts/setup_gcp.sh with GITHUB_REPO set):
 #   GCP_PROJECT_ID, GCP_REGION, WIF_PROVIDER, WIF_SERVICE_ACCOUNT
 name: deploy
 on:
@@ -41,21 +42,15 @@ jobs:
     - name: Build and push images
       run: |
         gcloud auth configure-docker "${{ secrets.GCP_REGION }}-docker.pkg.dev" --quiet
-        docker build -f services/search_agent/Dockerfile -t "$AR/search-agent:$TAG" .
-        docker build -f services/search_api/Dockerfile -t "$AR/search-api:$TAG" .
-        docker push "$AR/search-agent:$TAG"
-        docker push "$AR/search-api:$TAG"
+        docker build -f services/catalog_v2/Dockerfile -t "$AR/catalog-v2:$TAG" .
+        docker build -f services/catalog_facade/Dockerfile -t "$AR/catalog-facade:$TAG" .
+        docker build -t "$AR/frontend-search:$TAG" services/frontend
+        for i in catalog-v2 catalog-facade frontend-search; do docker push "$AR/$i:$TAG"; done
     - name: Deploy to GKE
       run: |
         kubectl kustomize k8s \
-          | sed -e "s#image: search-agent\$#image: $AR/search-agent:$TAG#" \
-                -e "s#image: search-api\$#image: $AR/search-api:$TAG#" \
+          | sed -e "s#image: catalog-v2\$#image: $AR/catalog-v2:$TAG#" \
+                -e "s#image: catalog-facade\$#image: $AR/catalog-facade:$TAG#" \
+                -e "s#image: frontend-search\$#image: $AR/frontend-search:$TAG#" \
           | kubectl apply -f -
-        kubectl rollout status deployment/search-agent --timeout=180s
-        kubectl rollout status deployment/search-api --timeout=180s
-    - name: Smoke test
-      run: |
-        kubectl port-forward svc/search-api 8080:8080 >/dev/null 2>&1 &
-        sleep 5
-        curl -sf "http://localhost:8080/search?q=sandals&version=v1" -H "X-Eval: 1" | head -c 300; echo
-        curl -sf "http://localhost:8080/search?q=lether%20crossbody%20bag&version=v2" -H "X-Eval: 1" | head -c 300; echo
+        for d in productcatalog-v2 catalog-facade frontend; do kubectl rollout status deployment/$d --timeout=300s; done

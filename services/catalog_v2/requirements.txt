@@ -1,0 +1,4 @@
+google-genai==2.34.0
+google-cloud-firestore==2.34.1
+grpcio==1.86.0
+protobuf==7.36.2

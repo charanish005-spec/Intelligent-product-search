@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Build both images with Cloud Build (no local Docker needed) and deploy
-# everything in k8s/ to the cluster. GitHub Actions runs the same steps on
-# every push to main; use this for the first deploy or from your laptop.
+# Build the three images with Cloud Build (no local Docker needed) and deploy
+# everything in k8s/ to the cluster. GitHub Actions runs the same steps on every
+# push to main; use this for a deploy from Cloud Shell.
 #
 #   ./scripts/deploy.sh            # tag = current git commit (or a timestamp)
+#   TAG=d4 ./scripts/deploy.sh     # pick the tag
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,19 +19,26 @@ AR="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}"
 gcloud config set project "$PROJECT_ID" >/dev/null
 gcloud container clusters get-credentials "$CLUSTER" --region "$REGION" >/dev/null
 
-echo "== building images ${AR}/search-{agent,api}:${TAG}"
+echo "== building images ${AR}/{catalog-v2,catalog-facade,frontend-search}:${TAG}"
 gcloud builds submit --config cloudbuild.yaml --substitutions="_AR=${AR},_TAG=${TAG}" .
+
+echo "== removing the pre-D4 services (search-agent, search-api) if present"
+kubectl delete deployment search-agent search-api --ignore-not-found
+kubectl delete service search-agent search-api --ignore-not-found
+kubectl delete serviceaccount search-agent --ignore-not-found
+kubectl delete podmonitoring search-api --ignore-not-found 2>/dev/null || true
 
 echo "== applying k8s/"
 kubectl kustomize k8s \
-  | sed -e "s#image: search-agent\$#image: ${AR}/search-agent:${TAG}#" \
-        -e "s#image: search-api\$#image: ${AR}/search-api:${TAG}#" \
+  | sed -e "s#image: catalog-v2\$#image: ${AR}/catalog-v2:${TAG}#" \
+        -e "s#image: catalog-facade\$#image: ${AR}/catalog-facade:${TAG}#" \
+        -e "s#image: frontend-search\$#image: ${AR}/frontend-search:${TAG}#" \
   | kubectl apply -f -
 
-kubectl rollout status deployment/search-agent --timeout=180s
-kubectl rollout status deployment/search-api --timeout=180s
-kubectl rollout status deployment/productcatalogservice --timeout=180s
+for d in productcatalogservice productcatalog-v2 catalog-facade frontend; do
+  kubectl rollout status "deployment/$d" --timeout=300s
+done
 echo
 echo "Deployed ${TAG}."
-echo "Shop:   http://$(kubectl get svc frontend-external -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
-echo "Search: kubectl port-forward svc/search-api 8080:8080   then Web Preview > Preview on port 8080"
+echo "Shop (with search box): http://$(kubectl get svc frontend-external -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
+echo "Operator console:       kubectl port-forward svc/catalog-facade 8080:8080   then Web Preview > port 8080"

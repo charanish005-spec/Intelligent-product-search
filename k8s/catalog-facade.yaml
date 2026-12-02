@@ -1,0 +1,85 @@
+# The strangler facade. Receives every ProductCatalogService call (the
+# productcatalogservice Service selects these pods), picks v1 or v2 per request
+# from the `search-canary` ConfigMap, checks v2 answers against v1's catalog,
+# falls back to v1 on failure, and exports the canary metrics.
+# One replica: the canary window numbers at /stats are kept in memory.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-facade
+  labels:
+    app: catalog-facade
+    component: productcatalog
+    version: facade
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalog-facade
+  template:
+    metadata:
+      labels:
+        app: catalog-facade
+        component: productcatalog
+        version: facade
+    spec:
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+      - name: server
+        image: catalog-facade  # replaced with the Artifact Registry image at deploy time
+        ports:
+        - name: grpc
+          containerPort: 3550
+        - name: http
+          containerPort: 8080
+        env:
+        - name: V1_ADDR
+          value: productcatalogservice-v1:3550
+        - name: V2_ADDR
+          value: productcatalog-v2:3550
+        - name: V2_TIMEOUT_S
+          value: "8"
+        - name: CANARY_FILE
+          value: /config/canary/v2_percent
+        - name: STATS_WINDOW_S
+          value: "1800"
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        volumeMounts:
+        - name: canary
+          mountPath: /config/canary
+          readOnly: true
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            memory: 256Mi
+      volumes:
+      - name: canary
+        configMap:
+          name: search-canary
+          optional: true  # no ConfigMap yet = 0% to v2
+---
+# Operator access: kubectl port-forward svc/catalog-facade 8080:8080
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-facade
+spec:
+  selector:
+    app: catalog-facade
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080

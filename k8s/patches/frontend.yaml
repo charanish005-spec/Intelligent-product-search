@@ -1,0 +1,23 @@
+# Our build of the frontend (adds the search box) and the pictures for the
+# products we added.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  template:
+    spec:
+      containers:
+      - name: server
+        image: frontend-search  # replaced with the Artifact Registry image at deploy time
+        env:
+        - name: ENABLE_SEARCH
+          value: "true"
+        volumeMounts:
+        - name: product-images
+          mountPath: /src/static/img/products-extra
+          readOnly: true
+      volumes:
+      - name: product-images
+        configMap:
+          name: product-images

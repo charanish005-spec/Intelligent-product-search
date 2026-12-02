@@ -1,0 +1,24 @@
+# v1 = Online Boutique's own productcatalogservice, unchanged except that it
+# serves our expanded catalog and carries labels for cost separation.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: productcatalogservice
+spec:
+  template:
+    metadata:
+      labels:
+        component: productcatalog
+        version: v1
+    spec:
+      containers:
+      - name: server
+        volumeMounts:
+        - name: catalog
+          mountPath: /src/products.json
+          subPath: products.json
+          readOnly: true
+      volumes:
+      - name: catalog
+        configMap:
+          name: catalog-products

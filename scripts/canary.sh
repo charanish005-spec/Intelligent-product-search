@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Change the share of searches that go to v2. search-api picks the new value up
+# Change the share of searches that go to v2. the catalog facade picks the new value up
 # within about a minute (the time Kubernetes takes to refresh a mounted ConfigMap).
 #
 #   ./scripts/canary.sh status

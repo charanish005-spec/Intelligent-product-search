@@ -1,5 +1,6 @@
--r services/search_agent/requirements.txt
--r services/search_api/requirements.txt
-grpcio-tools==1.85.1
+-r services/catalog_v2/requirements.txt
+-r services/catalog_facade/requirements.txt
+grpcio-tools==1.86.0
+httpx==0.28.1
 pytest==9.2.0
 pyyaml

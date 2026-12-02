@@ -1,0 +1,9 @@
+# The facade takes over the address every Online Boutique service already uses
+# (productcatalogservice:3550). Callers do not change at all.
+apiVersion: v1
+kind: Service
+metadata:
+  name: productcatalogservice
+spec:
+  selector:
+    app: catalog-facade

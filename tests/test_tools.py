@@ -1,4 +1,4 @@
-from search_agent.tools import ToolSession, validate
+from catalog_v2.tools import ToolSession, validate
 
 
 def test_search_catalog_ranks_name_matches_and_colors(catalog, by_name):

@@ -1,9 +1,20 @@
 # Used by scripts/deploy.sh:  gcloud builds submit --config cloudbuild.yaml --substitutions=_AR=...,_TAG=...
 steps:
-- name: gcr.io/cloud-builders/docker
-  args: ["build", "-f", "services/search_agent/Dockerfile", "-t", "${_AR}/search-agent:${_TAG}", "."]
-- name: gcr.io/cloud-builders/docker
-  args: ["build", "-f", "services/search_api/Dockerfile", "-t", "${_AR}/search-api:${_TAG}", "."]
+- id: catalog-v2
+  name: gcr.io/cloud-builders/docker
+  args: ["build", "-f", "services/catalog_v2/Dockerfile", "-t", "${_AR}/catalog-v2:${_TAG}", "."]
+  waitFor: ["-"]
+- id: catalog-facade
+  name: gcr.io/cloud-builders/docker
+  args: ["build", "-f", "services/catalog_facade/Dockerfile", "-t", "${_AR}/catalog-facade:${_TAG}", "."]
+  waitFor: ["-"]
+- id: frontend-search
+  name: gcr.io/cloud-builders/docker
+  dir: services/frontend
+  args: ["build", "-t", "${_AR}/frontend-search:${_TAG}", "."]
+  waitFor: ["-"]
 images:
-- ${_AR}/search-agent:${_TAG}
-- ${_AR}/search-api:${_TAG}
+- ${_AR}/catalog-v2:${_TAG}
+- ${_AR}/catalog-facade:${_TAG}
+- ${_AR}/frontend-search:${_TAG}
+timeout: 1200s  # default machine type: stays within Cloud Build's free build minutes

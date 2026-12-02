@@ -1,0 +1,16 @@
+# Direct address of v1, used by the facade and by v2 (which delegates
+# ListProducts/GetProduct to v1 and uses it for its catalog tools).
+apiVersion: v1
+kind: Service
+metadata:
+  name: productcatalogservice-v1
+  labels:
+    component: productcatalog
+    version: v1
+spec:
+  selector:
+    app: productcatalogservice
+  ports:
+  - name: grpc
+    port: 3550
+    targetPort: 3550
