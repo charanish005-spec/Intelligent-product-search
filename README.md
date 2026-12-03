@@ -27,6 +27,11 @@ Shopper ─▶ frontend (+ search box) ─▶ productcatalogservice ═▶ catal
 | Extra feature: Docker + DevOps CI/CD | Dockerfiles, `cloudbuild.yaml`, `.github/workflows/ci.yml` and `deploy.yml` |
 | Vibe coding record | [docs/ai-development.md](docs/ai-development.md) |
 
+## Presentation and report
+
+- Slides: [`presentation/D4-presentation.pdf`](presentation/D4-presentation.pdf), speaker notes in [`presentation/speaker-notes.md`](presentation/speaker-notes.md)
+- Report (IEEE): [`report/D4-report.pdf`](report/D4-report.pdf), LaTeX source beside it
+
 ## Repository
 
 | Path | What it is |
