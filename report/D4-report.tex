@@ -10,7 +10,7 @@
 % ---- Team details: fill in before submitting ----
 \newcommand{\groupid}{GroupID}
 \newcommand{\githuburl}{\url{https://github.com/charanish005-spec/Intelligent-product-search}}
-\newcommand{\serviceurl}{\url{http://<shop-external-ip>}}
+\newcommand{\serviceurl}{\url{http://35.232.145.163}}
 % --------------------------------------------------
 
 \begin{document}
@@ -24,7 +24,7 @@ Concordia University, Montreal, Canada}}
 \maketitle
 
 \begin{abstract}
-Online Boutique, Google's microservice reference shop, searches its catalog by matching the whole query as a substring of a product's name or description. Real shoppers describe occasions, budgets and misspell words, so most of their searches return nothing useful. We rebuilt the \texttt{SearchProducts} operation of \texttt{ProductCatalogService} as an AI agent that uses Gemini 3.1 Flash-Lite with function calling, kept the exact same gRPC interface, and migrated to it with the strangler fig pattern: a facade took over the service's address and shifted traffic from v1 to v2 in canary steps of 10\%, 25\%, 50\% and 100\%, with criteria for availability, latency, correctness, relevance and cost defined in advance. On Google Kubernetes Engine (GKE) Autopilot, v2 placed a correct product in the top five for 67--77\% of a 30-query test set against 20\% for v1, and for 70--80\% of misspelled queries against 0\%, at a p95 latency of 1.8\,s and about \$0.0003 per search. Every product v2 returned matched v1's catalog. On our free-trial billing account, Vertex AI refused about one Gemini request in four; the canary detected this as a 24\% error rate and rolled back automatically while shoppers kept receiving v1 results.
+Online Boutique, Google's microservice reference shop, searches its catalog by matching the whole query as a substring of a product's name or description. Real shoppers describe occasions, budgets and misspell words, so most of their searches return nothing useful. We rebuilt the \texttt{SearchProducts} operation of \texttt{ProductCatalogService} as an AI agent that uses Gemini 3.1 Flash-Lite with function calling, kept the exact same gRPC interface, and migrated to it with the strangler fig pattern: a facade took over the service's address and shifted traffic from v1 to v2 in canary steps of 10\%, 25\%, 50\% and 100\%, with criteria for availability, latency, correctness, relevance and cost defined in advance. On Google Kubernetes Engine (GKE) Autopilot, v2 placed a correct product in the top five for 67--77\% of a 30-query test set against 20\% for v1, and for 70--80\% of misspelled queries against 0\%, at a p95 latency of 1.8\,s and about \$0.0003 per search. Every product v2 returned matched v1's catalog. On our free-trial billing account, Vertex AI refused 24\% of Gemini requests on November~19 and 85--100\% on December~3; every canary step with Gemini detected this as an availability failure and rolled back automatically while shoppers kept receiving v1 results. With v2 on an offline test model, a 10\% step passed every criterion and was promoted to 25\%, and an injected 50\% error rate at 25\% was rolled back to 0\%.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -74,7 +74,8 @@ Proposal & Service, scope, quality attributes, architecture sketch \\
 Nov.\ 5 & Progress report (D3); first v2 agent, test set and manifests \\
 Nov.\ 19 & First deployment on GKE; model and latency tuning; first canary step \\
 Dec.\ 2 & Same-API v2, strangler facade, Firestore traces, cost labels, canary runner, fault injection, dashboard \\
-Final week & Canary demo, presentation and report (D4) \\
+Dec.\ 3 & Canary runs on GKE: Gemini rollback, offline-model promotion, fault rollback \\
+Final week & Live demo, presentation and report (D4) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -138,7 +139,7 @@ Fig.~\ref{fig:arch} shows the deployment. The Kubernetes Service \texttt{product
 \textit{Security.} No keys exist in the repository or the cluster. The pod identity of v2 has only the Vertex AI user and Datastore user roles.
 
 \subsection{Migration method and comparison}
-The migration had four steps: (1) implement v2 against the same \texttt{demo.proto}; (2) move the Service address to the facade and v1 to its own Service; (3) shift traffic in canary steps \cite{sre} of 10\%, 25\%, 50\% and 100\%; (4) at each step, promote or roll back. Table~\ref{tab:criteria} gives the criteria, fixed in \texttt{canary/criteria.yaml} before the first step. Each step applies the same load for 120\,s: 40 simulated shoppers with their own sessions, 3 actions per second, 70\% of them searches. A step needs at least 20 v2 searches. The script \texttt{canary\_run.sh} sets the share, resets the statistics, runs the load, evaluates every criterion, applies the decision and saves the evidence as JSON. A dashboard in Cloud Monitoring shows the split, error rate, p95 latency, inconsistent responses and cost per search for both versions.
+The migration had four steps: (1) implement v2 against the same \texttt{demo.proto}; (2) move the Service address to the facade and v1 to its own Service; (3) shift traffic in canary steps \cite{sre} of 10\%, 25\%, 50\% and 100\%; (4) at each step, promote or roll back. Table~\ref{tab:criteria} gives the criteria, fixed in \texttt{canary/criteria.yaml} before the first step. Each step applies the same load for 120\,s: 200 simulated shoppers with their own sessions, 5 actions per second, 70\% of them searches. A step needs at least 20 v2 searches. The script \texttt{canary\_run.sh} sets the share, resets the statistics, runs the load, evaluates every criterion, applies the decision and saves the evidence as JSON. A dashboard in Cloud Monitoring shows the split, error rate, p95 latency, inconsistent responses and cost per search for both versions.
 
 \begin{table*}[t]
 \caption{Canary criteria for \texttt{SearchProducts}, measured at the facade under the same load for v1 and v2}
@@ -179,7 +180,27 @@ Model cost per search & \$0 & $\approx$\$0.0003 \\
 
 At that step, latency, correctness and cost passed and relevance (67\%) was below the 80\% promotion threshold, which alone means hold. Availability failed: Vertex AI answered about a quarter of requests with \texttt{403 PERMISSION\_DENIED}, stating that the model requires an eligible paid billing account. The error rate of 24.1\% exceeded the 2\% rollback threshold, so the canary set the share back to 0\%. Shoppers saw no failure because the facade answered those searches from v1. We did not retry the 403 responses or relax the criterion, since doing so would hide a real availability problem.
 
-To demonstrate a deterministic promotion and rollback, v2 has two fault-injection settings, an error rate and an added delay. With no fault, a 10\% step promotes to 25\%; with \texttt{inject\_fault.sh errors 0.5}, the next step measures about 50\% errors and rolls back to 0\%. We verified both paths locally with the offline model: the clean 10\% step passed every criterion and set the share to 25\%, and with half of v2's searches failing, the 25\% step measured a 48.9\% error rate and set the share to 0\%. The same two steps are run live on GKE in the demo, with the dashboard open.
+We reran the canary on GKE on December~3; Table~\ref{tab:runs} lists every step. The refusal check before the run sent 20 requests to each endpoint: the global endpoint refused 17 (and all 20 in a second check later that day), and the us-central1 endpoint does not serve this model (404). The 10\% step with Gemini rolled back again. It also exposed a weakness in our load: with only 40 simulated shoppers, sticky routing sent just five searches to v2. We raised the load to 200 shoppers at 5 actions per second for all later steps.
+
+Because the account blocks Gemini, we showed the promotion path with v2 running our offline rule-based test model, the same one the tests use, switched with \texttt{scripts/model.sh}. Its 10\% step passed all five criteria and the canary set the share to 25\%. We then injected a 50\% error rate into v2 with \texttt{inject\_fault.sh errors 0.5}; the 25\% step measured 50\% errors and the canary set the share to 0\%. In every step v1 had no errors and every v2 product matched the catalog. The evidence of each step is in \texttt{canary/results/}.
+
+\begin{table}[t]
+\caption{Canary steps on GKE (v2 values; v1 had 0\% errors throughout)}
+\label{tab:runs}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllrrrl@{}}
+\toprule
+Step & Model & Fault & v2 req. & Errors & hit@5 & Decision \\
+\midrule
+Nov.\ 19, 10\% & Gemini & none & --* & 24.1\% & 67\% & Rollback \\
+Dec.\ 3, 10\% & Gemini & none & 5 & 40.0\% & 23\% & Rollback \\
+Dec.\ 3, 10\% & Offline & none & 38 & 0.0\% & 100\% & Promote \\
+Dec.\ 3, 25\% & Offline & 50\% & 112 & 50.0\% & 83\% & Rollback \\
+\bottomrule
+\multicolumn{7}{@{}l}{\footnotesize *Not recorded per version by the earlier load script (300 searches in total).}
+\end{tabular}
+\end{table}
 
 \textit{Test set.} The 30 queries cover plain product names (``sandals''), attributes (``black dress for a cocktail party''), occasions (``something to wear to a beach wedding''), budgets (``jeans under \$60''), ten misspellings (``sunglases'', ``lether crossbody bag'') and two queries that should return nothing (``asdfghjkl''). Each query lists the product ids that count as correct. The set is versioned in \texttt{eval/queries.json}, and the evaluator calls the facade with an operator header that forces the version and keeps evaluation traffic out of the canary statistics.
 
@@ -199,13 +220,13 @@ Model cost per search & \$0 & \$0.00028 \\
 Model cost per 1{,}000 searches & \$0 & \$0.28 \\
 Pod vCPU / memory & 0.1 / 64\,Mi & 0.25 / 512\,Mi \\
 Pod cost per hour & \$0.0048 & \$0.0136 \\
-Searches in a full canary run & 542 & 466 \\
-Model cost of a full canary run & \$0 & \$0.13 \\
+Searches in a full canary run & 903 & 777 \\
+Model cost of a full canary run & \$0 & \$0.22 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The facade pod adds \$0.0124 per hour. A full canary run has four 120\,s steps of 252 searches each, split by the share (10, 25, 50 and 100\%). The model cost of v2 is small next to compute: the whole catalog path costs about \$0.03 per hour of running pods. The rest of Online Boutique and the cluster dominate spending, which is why we scale the deployments to zero between sessions with \texttt{scripts/scale.sh}.
+The facade pod adds \$0.0124 per hour. A full canary run has four 120\,s steps of 420 searches each, split by the share (10, 25, 50 and 100\%). The model cost of v2 is small next to compute: the whole catalog path costs about \$0.03 per hour of running pods. The rest of Online Boutique and the cluster dominate spending, which is why we scale the deployments to zero between sessions with \texttt{scripts/scale.sh}.
 
 \subsection{Source code and service URLs}
 Source code: \githuburl. Shop: \serviceurl. Operator console: through \texttt{kubectl port-forward svc/catalog-facade 8080:8080}. The repository README maps each project requirement to the files that meet it.
@@ -216,7 +237,7 @@ Source code: \githuburl. Shop: \serviceurl. Operator console: through \texttt{ku
 The largest change came late: our first design exposed v2 as a separate HTTP search API, which met the functional goal but not the requirement that clients cannot tell the versions apart. Rebuilding v2 as a \texttt{ProductCatalogService} implementation and putting a facade on the existing address made the migration invisible to every caller, and also simplified the frontend change. Running all cloud commands from Cloud Shell avoided installing tools locally and gave every team member the same environment.
 
 \subsection{Observations}
-Model choice dominated latency. Two calls to Gemini 3.7 Flash took about 8\,s, reaching our 8\,s timeout; Flash-Lite with minimal thinking brought p95 to 1.8\,s. Limiting the agent to one catalog search per query was as important as the model choice. The grounding check is what allows a 100\% consistency criterion to be enforced rather than hoped for. The free-trial refusals were the main obstacle: they are a property of the account, not of the code, and the canary handled them exactly as designed.
+Model choice dominated latency. Two calls to Gemini 3.7 Flash took about 8\,s, reaching our 8\,s timeout; Flash-Lite with minimal thinking brought p95 to 1.8\,s. Limiting the agent to one catalog search per query was as important as the model choice. The grounding check is what allows a 100\% consistency criterion to be enforced rather than hoped for. The free-trial refusals were the main obstacle, and they grew from 24\% to 85--100\% of calls between our two runs: they are a property of the account, not of the code, and the canary handled them exactly as designed. Measured model spending stayed tiny: the 70 Gemini searches of December~3 used 2{,}994 input and 251 output tokens, \$0.0011 in total.
 
 Table~\ref{tab:cloud} summarises the strengths and limitations of the cloud technologies as we experienced them.
 
@@ -239,14 +260,15 @@ Billing, Monitoring & Budgets, label costs, PromQL dashboards & Billing data arr
 
 \subsection{Lessons learned}
 \begin{itemize}
-\item Define the criteria, the load and the evidence before the first canary step; the rollback on November~19 was unambiguous because of this.
+\item Define the criteria, the load and the evidence before the first canary step; every rollback was unambiguous because of this.
+\item Sticky routing needs many sessions: with 40 shoppers a 10\% share is a handful of people, too few for a stable split.
 \item Keep the public API fixed and move experimental data (usage, interpretation) to side channels such as trailing metadata.
 \item A rule-based stand-in for the model makes tests fast, free and repeatable, and catches integration errors before any cloud spending.
 \item Set the budget and labels first: cost per version could be reported from the first deployment.
 \item Billing data arrives hours late, so live cost control needs the application's own token counts.
 \end{itemize}
 
-\textit{Limitations.} Canary statistics are held in one facade replica; several replicas would need the Prometheus metrics as the source of truth. v2 adds about 1.8\,s per search. Promotion beyond 10\% on GKE requires a paid billing account.
+\textit{Limitations.} Canary statistics are held in one facade replica; several replicas would need the Prometheus metrics as the source of truth. v2 adds about 1.8\,s per search. Promotion with Gemini on GKE requires a paid billing account.
 
 \section{Contribution of each member}
 \begin{table}[h]

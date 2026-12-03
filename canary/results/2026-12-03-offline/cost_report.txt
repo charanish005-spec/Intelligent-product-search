@@ -1,0 +1,11 @@
+Model usage (measured, since the facade started)
+        requests  searches   input tok  output tok   model USD  USD/search
+v1          1810       695           0           0     0.00000    0.000000
+v2           401       150       35989        3782     0.01467    0.000098
+
+Compute (estimated, 1 h of running pods at Autopilot list price)
+  v1 (productcatalogservice)     $0.0048/h   $0.00
+  v2 (productcatalog-v2)         $0.0136/h   $0.01
+  facade (catalog-facade)        $0.0124/h   $0.01
+
+Billed cost per version: Cloud Billing > Reports, group by label 'version' (GKE cost allocation).

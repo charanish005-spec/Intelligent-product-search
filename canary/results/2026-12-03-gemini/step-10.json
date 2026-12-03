@@ -1,0 +1,149 @@
+{
+  "canary_percent": 10.0,
+  "decision": "ROLLBACK",
+  "rows": [
+    {
+      "metric": "availability",
+      "v1": 0.0,
+      "v2": 0.4,
+      "verdict": "ROLLBACK",
+      "threshold": "v2 <= 0.01 and v2 <= v1 + 0.005",
+      "action": "Over 2%: route all traffic back to v1 (canary 0%)"
+    },
+    {
+      "metric": "latency",
+      "v1": 0.002,
+      "v2": 1.922,
+      "verdict": "PASS",
+      "threshold": "v2 <= 2.5",
+      "action": "Over 2.5 s: hold at this step; over 6 s: roll back"
+    },
+    {
+      "metric": "correctness",
+      "v1": 1.0,
+      "v2": 1.0,
+      "verdict": "PASS",
+      "threshold": "v2 >= 1.0",
+      "action": "Any inconsistent product: roll back"
+    },
+    {
+      "metric": "relevance",
+      "v1": 0.2,
+      "v2": 0.233,
+      "verdict": "HOLD",
+      "threshold": "v2 >= 0.80 and v2 >= v1 + 0.15",
+      "action": "Below v1: roll back; below 80%: hold"
+    },
+    {
+      "metric": "cost",
+      "v1": 0.0,
+      "v2": 0.000225,
+      "verdict": "PASS",
+      "threshold": "v2 <= 0.005",
+      "action": "Over $0.005: hold; over $0.02: roll back"
+    }
+  ],
+  "relevance": {
+    "v1": 0.2,
+    "v2": 0.233
+  },
+  "stats": {
+    "window_s": 1800.0,
+    "methods": {
+      "SearchProducts": {
+        "v1": {
+          "requests": 251,
+          "error_rate": 0.0,
+          "p95_latency_s": 0.002,
+          "consistent_rate": 1.0,
+          "empty_rate": 0.8526,
+          "cost_per_request_usd": 0.0
+        },
+        "v2": {
+          "requests": 5,
+          "error_rate": 0.4,
+          "p95_latency_s": 1.922,
+          "consistent_rate": 1.0,
+          "empty_rate": 0.0,
+          "cost_per_request_usd": 0.000225
+        }
+      },
+      "ListProducts": {
+        "v1": {
+          "requests": 97,
+          "error_rate": 0.0,
+          "p95_latency_s": 0.008,
+          "consistent_rate": 1.0,
+          "empty_rate": 0.0,
+          "cost_per_request_usd": 0.0
+        },
+        "v2": {
+          "requests": 8,
+          "error_rate": 0.0,
+          "p95_latency_s": 0.007,
+          "consistent_rate": 1.0,
+          "empty_rate": 0.0,
+          "cost_per_request_usd": 0.0
+        }
+      },
+      "GetProduct": {
+        "v1": {
+          "requests": 286,
+          "error_rate": 0.0,
+          "p95_latency_s": 0.002,
+          "consistent_rate": 1.0,
+          "empty_rate": 0.0,
+          "cost_per_request_usd": 0.0
+        },
+        "v2": {
+          "requests": 26,
+          "error_rate": 0.0,
+          "p95_latency_s": 0.01,
+          "consistent_rate": 1.0,
+          "empty_rate": 0.0,
+          "cost_per_request_usd": 0.0
+        }
+      }
+    },
+    "all": {
+      "v1": {
+        "requests": 634,
+        "error_rate": 0.0,
+        "p95_latency_s": 0.005,
+        "consistent_rate": 1.0,
+        "empty_rate": 0.3375,
+        "cost_per_request_usd": 0.0
+      },
+      "v2": {
+        "requests": 39,
+        "error_rate": 0.0513,
+        "p95_latency_s": 1.857,
+        "consistent_rate": 1.0,
+        "empty_rate": 0.0,
+        "cost_per_request_usd": 2.9e-05
+      }
+    },
+    "totals": {
+      "v1": {
+        "requests": 635,
+        "searches": 252,
+        "errors": 0,
+        "model_cost_usd": 0.0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "model_cost_per_search_usd": 0.0
+      },
+      "v2": {
+        "requests": 39,
+        "searches": 5,
+        "errors": 2,
+        "model_cost_usd": 0.001126,
+        "input_tokens": 2994,
+        "output_tokens": 251,
+        "model_cost_per_search_usd": 0.000225
+      }
+    },
+    "totals_since": 1796325174.3507109,
+    "canary_percent": 10.0
+  }
+}

@@ -50,3 +50,17 @@ On our free-trial billing account, Vertex AI refused about 1 in 4 Gemini request
 availability criterion fails and the canary rolls back by itself. `scripts/check_gemini.sh` measures the
 refusal rate per endpoint location. Promotion needs either a location without refusals or a paid
 billing account; the criteria are not relaxed to hide it.
+
+## Results on GKE, Dec 3
+
+| Step | v2 model | Fault | v2 searches | v2 errors | v2 p95 | hit@5 v1 / v2 | Decision |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10% | Gemini 3.1 Flash-Lite | none | 5 | 40.0% | 1.92 s | 20% / 23% | ROLLBACK |
+| 10% | offline test model | none | 38 | 0.0% | 0.02 s | 20% / 100% | PROMOTE → 25% |
+| 25% | offline test model | 50% errors | 112 | 50.0% | 0.01 s | 20% / 83% | ROLLBACK → 0% |
+
+v1 had 0% errors and every v2 product matched the catalog in all steps. The Gemini refusal check sent 20
+requests per endpoint: `global` refused 17 (all 20 in a second check that day) with 403; `us-central1` does not
+serve the model (404). The promotion was therefore shown with the offline test model (`scripts/model.sh offline`),
+which exercises the same facade, criteria and canary runner without calling Vertex AI. Evidence:
+`canary/results/2026-12-03-gemini/` and `canary/results/2026-12-03-offline/`.
