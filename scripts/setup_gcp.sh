@@ -20,6 +20,14 @@ BUDGET_USD="${BUDGET_USD:-100}"   # in the billing account's own currency
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 exists() { "$@" >/dev/null 2>&1; }
+# IAM policy edits can collide ("concurrent policy changes"): retry with backoff.
+retry() {
+  local n=1
+  until "$@"; do
+    [ $n -ge 6 ] && return 1
+    echo "  retrying in $((2**n)) s (attempt $((n+1))/6)"; sleep $((2**n)); n=$((n+1))
+  done
+}
 
 gcloud config set project "$PROJECT_ID" >/dev/null
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
@@ -57,7 +65,7 @@ fi
 
 step "5/8 Let the v2 pod use Vertex AI and Firestore (Workload Identity, no keys)"
 for role in roles/aiplatform.user roles/datastore.user; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet --role="$role" \
+  retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet --role="$role" \
     --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${PROJECT_ID}.svc.id.goog/subject/ns/default/sa/productcatalog-v2" >/dev/null
 done
 
@@ -65,7 +73,7 @@ done
 # newer projects; make sure it can read the build source, push/pull images and log.
 COMPUTE_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
 for role in roles/artifactregistry.writer roles/storage.objectViewer roles/logging.logWriter; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
+  retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
     --member="serviceAccount:${COMPUTE_SA}" --role="$role" >/dev/null
 done
 
@@ -77,7 +85,7 @@ else
 exists gcloud iam service-accounts describe "$SA" || \
   gcloud iam service-accounts create github-deployer --display-name="GitHub Actions deployer"
 for role in roles/artifactregistry.writer roles/container.developer; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
+  retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None --quiet \
     --member="serviceAccount:${SA}" --role="$role" >/dev/null
 done
 exists gcloud iam workload-identity-pools describe github --location=global || \
@@ -87,7 +95,7 @@ exists gcloud iam workload-identity-pools providers describe github --location=g
     --issuer-uri="https://token.actions.githubusercontent.com" \
     --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
     --attribute-condition="assertion.repository=='${GITHUB_REPO}'"
-gcloud iam service-accounts add-iam-policy-binding "$SA" --quiet --role=roles/iam.workloadIdentityUser \
+retry gcloud iam service-accounts add-iam-policy-binding "$SA" --quiet --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}" >/dev/null
 fi
 
