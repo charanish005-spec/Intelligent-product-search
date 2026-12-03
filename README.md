@@ -62,6 +62,14 @@ gcloud config set project YOUR_PROJECT_ID
 gcloud monitoring dashboards create --config-from-file=monitoring/dashboard.json
 ```
 
+Or all of D4 in one run (setup, deploy, Gemini check, one canary promotion and one rollback, cost
+report, evidence in `~/d4-results.tgz`, then scale to zero):
+
+```bash
+git clone https://github.com/charanish005-spec/Intelligent-product-search && cd Intelligent-product-search
+bash scripts/d4_run.sh
+```
+
 The shop's address is printed at the end; its header has the search box. Operator console:
 `kubectl port-forward svc/catalog-facade 8080:8080`, then Web Preview on port 8080.
 

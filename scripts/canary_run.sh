@@ -39,4 +39,4 @@ for step in $STEPS; do
   if [ $rc -eq 2 ]; then echo "Rolled back at ${step}%."; exit 2; fi
   case "$decision" in PROMOTE*) ;; *) echo "Holding at ${step}%: $decision"; exit 0;; esac
 done
-echo; echo "v2 promoted to 100%."
+echo; echo "Done: every step in [$STEPS] passed. v2 share now: $(kubectl get configmap search-canary -o jsonpath='{.data.v2_percent}')%."
