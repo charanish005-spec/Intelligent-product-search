@@ -29,7 +29,7 @@ Shopper ─▶ frontend (+ search box) ─▶ productcatalogservice ═▶ catal
 
 ## Presentation and report
 
-- Slides: [`presentation/D4-presentation.pdf`](presentation/D4-presentation.pdf), speaker notes in [`presentation/speaker-notes.md`](presentation/speaker-notes.md)
+- Slides: [`presentation/D4-presentation.pdf`](presentation/D4-presentation.pdf)
 - Report (IEEE): [`report/D4-report.pdf`](report/D4-report.pdf), LaTeX source beside it
 
 ## Repository
