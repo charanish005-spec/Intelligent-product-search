@@ -18,8 +18,9 @@ A step also needs at least 20 v2 searches; fewer means hold.
 ## Steps and load
 
 Steps: **10% → 25% → 50% → 100%**. At every step `scripts/traffic.py` applies the same load for the same
-time: 3 shopper actions per second for 120 s through the shop (70% searches, 30% browsing), with 40
-shoppers each keeping its own session, so each shopper stays on one version.
+time: 5 shopper actions per second for 120 s through the shop (70% searches, 30% browsing), with 200
+shoppers each keeping its own session, so each shopper stays on one version. (With 40 shoppers, a 10% step
+on Dec 3 sent only 5 searches to v2: too few sessions land in the v2 buckets for a stable split.)
 
 ```bash
 kubectl port-forward svc/catalog-facade 8080:8080 &      # operator console + stats

@@ -5,7 +5,7 @@
 stages: [10, 25, 50, 100]
 load:
   duration_s: 120          # same load at every step (scripts/traffic.py)
-  rate_per_s: 3            # shopper actions per second through the shop
+  rate_per_s: 5            # shopper actions per second through the shop (200 shoppers)
   search_share: 0.7        # 70% searches, 30% browsing
 min_v2_searches: 20        # fewer than this in a step = not enough evidence, hold
 

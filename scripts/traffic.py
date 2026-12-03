@@ -41,7 +41,7 @@ def main() -> int:
     ap.add_argument("--duration", type=float, default=load["duration_s"])
     ap.add_argument("--rate", type=float, default=load["rate_per_s"], help="actions per second")
     ap.add_argument("--search-share", type=float, default=load["search_share"])
-    ap.add_argument("--shoppers", type=int, default=40)
+    ap.add_argument("--shoppers", type=int, default=200)
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
 
