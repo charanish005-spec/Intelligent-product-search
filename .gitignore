@@ -8,4 +8,4 @@ ipsearch/genproto/*.py
 eval-report.json
 eval/last_*.json
 *.log
-d4-results/
+d4-results*/

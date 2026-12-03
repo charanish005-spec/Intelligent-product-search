@@ -8,10 +8,13 @@
 #   bash scripts/d4_run.sh                 # full run (~25 min, more if the cluster is new)
 #   KEEP_RUNNING=1 bash scripts/d4_run.sh  # leave the pods running afterwards (live demo)
 #   SKIP_SETUP=1 SKIP_DEPLOY=1 bash scripts/d4_run.sh   # only the canary demo and the report
+#   SKIP_SETUP=1 SKIP_DEPLOY=1 DEMO_MODEL=offline OUT_DIR=d4-results-offline bash scripts/d4_run.sh
+#       # canary demo with v2 on the offline test model (free-trial accounts refuse most Gemini calls)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-OUT="$ROOT/d4-results"
+OUT_DIR="${OUT_DIR:-d4-results}"
+OUT="$ROOT/$OUT_DIR"
 mkdir -p "$OUT"
 exec > >(tee -a "$OUT/run.log") 2>&1
 
@@ -74,6 +77,8 @@ export CONSOLE=http://127.0.0.1:8080 SHOP="http://$IP"
 
 say "5/7 Canary demo, part 1: step 10% with no fault (expected: PROMOTE to 25%)"
 bash scripts/inject_fault.sh off >/dev/null
+if [ "${DEMO_MODEL:-}" = "offline" ]; then bash scripts/model.sh offline; else bash scripts/model.sh gemini; fi
+bash scripts/model.sh status | tee "$OUT/model.txt"
 bash scripts/canary.sh set 0
 STEPS="10" bash scripts/canary_run.sh; echo "exit code: $?" | tee "$OUT/step10_exit.txt"
 
@@ -82,6 +87,7 @@ bash scripts/inject_fault.sh errors 0.5
 STEPS="25" bash scripts/canary_run.sh; echo "exit code: $?" | tee "$OUT/step25_exit.txt"
 bash scripts/inject_fault.sh off
 bash scripts/canary.sh status | tee "$OUT/canary_final.txt"
+[ "${DEMO_MODEL:-}" = "offline" ] && bash scripts/model.sh gemini
 
 say "6/7 Cost report"
 python3 scripts/cost_report.py --url "$CONSOLE" --hours 1 | tee "$OUT/cost_report.txt"
@@ -93,11 +99,11 @@ kubectl get pods,svc -o wide > "$OUT/cluster.txt" 2>&1
 kubectl logs deployment/productcatalog-v2 --tail=200 > "$OUT/v2_logs.txt" 2>&1
 kubectl logs deployment/catalog-facade --tail=200 > "$OUT/facade_logs.txt" 2>&1
 grep -A5 'Values for GitHub' "$OUT/setup.txt" > "$OUT/github_values.txt" 2>/dev/null
-tar -czf ~/d4-results.tgz -C "$ROOT" d4-results
-echo "Saved ~/d4-results.tgz"
+tar -czf ~/"$OUT_DIR".tgz -C "$ROOT" "$OUT_DIR"
+echo "Saved ~/$OUT_DIR.tgz"
 
 if [ -z "${KEEP_RUNNING:-}" ]; then
   echo "Scaling every deployment to 0 to stop pod charges (KEEP_RUNNING=1 to skip; bash scripts/scale.sh up to restart)."
   kubectl scale deployment --all --replicas=0 >/dev/null
 fi
-say "Done: $(date). Download ~/d4-results.tgz and send it to Claude."
+say "Done: $(date). Download ~/$OUT_DIR.tgz and send it to Claude."
